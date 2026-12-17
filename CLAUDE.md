@@ -4,6 +4,9 @@ A free website for League of Legends **pro play** stats. A Python job runs once 
 
 **Current status and the next task are in PROGRESS.md → Status. Read it first.** Until Phase 0 is done, the folders and commands below are the plan, not files that exist yet.
 
+## GitHub remote (important)
+The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
+
 ## Who you're working with
 The owner is a **beginner**. So:
 - Work in small steps, one PROGRESS.md item at a time, and say what each step does in plain English.

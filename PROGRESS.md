@@ -3,11 +3,9 @@
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
 ## Status (last updated 2026-12-16)
-**Done:** Phase 0 except the GitHub items. Git repo + `.gitignore`, Python 3.12 venv with pandas/gdown/pytest, Vite + React + TS app in `site/` (`npm run dev` shows the starter page), README.
+**Done:** Phase 0 complete. Git repo pushed to https://github.com/Omer-Brohi/lol-stats (public). Python 3.12 venv with pandas/gdown/pytest, Vite + React + TS app in `site/` (`npm run dev` shows the starter page), README.
 
 **Broken:** Nothing.
-
-**Waiting on the owner:** create a GitHub account and a **public** repo, then push the first commit (see the last two Phase 0 items).
 
 **Not verified yet (check in Phase 1):**
 - The Oracle's Elixir column names in CLAUDE.md are from memory. Compare them with the real CSV header.
@@ -15,17 +13,16 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - Downloading the Drive files with a script (gdown) hasn't been tried.
 
 **Next session: do exactly this**
-1. Finish the GitHub items below, then push.
-2. Start Phase 1 (`config.py` first).
+1. Start Phase 1 with `config.py`, one item at a time.
 
 ## Phase 0 — Setup
-- [ ] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
+- [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
 - [x] `git init` here, add `.gitignore` (`.venv/`, `node_modules/`, `data/raw/`, `site/public/data/`, `site/dist/`, `.DS_Store`)
 - [x] Install Python 3.12 and Node.js LTS. Check with `python3 --version` and `node --version`
 - [x] Create `pipeline/` with `requirements.txt` (pandas, gdown, pytest) and a venv
 - [x] Create the Vite + React + TypeScript app in `site/`. `npm run dev` shows the starter page
 - [x] Add a short README.md (what this is, how to run it)
-- [ ] First commit + push
+- [x] First commit + push
 
 ## Phase 1 — Data pipeline
 - [ ] `config.py`: years to load, Drive folder ID, first `INTERNATIONAL_LEAGUES` list
