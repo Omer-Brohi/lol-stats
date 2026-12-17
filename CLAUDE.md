@@ -1,0 +1,114 @@
+# LoL Pro Stats — project guide for Claude
+
+A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
+
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Until Phase 0 is done, the folders and commands below are the plan, not files that exist yet.
+
+## Who you're working with
+The owner is a **beginner**. So:
+- Work in small steps, one PROGRESS.md item at a time, and say what each step does in plain English.
+- Explain any new term the first time it comes up (e.g. "JSON", "cron", "negative binomial").
+- When something can be done several ways, pick the simplest one that works and say why in one or two sentences.
+- After each step, tell the owner how to see it working (a command to run, a page to open).
+
+## Features
+1. **Player search**: last 5 and last 10 games, each with champion, kills, deaths, assists, CS, opponent team and opposing laner.
+2. **Champion stats**: per player and champion: games, win rate, average K/D/A, KDA ratio, CS.
+3. **Head-to-head**: the player against the opposing player in the same role in each game (top vs top, jungle vs jungle…), with totals and a per-opponent record.
+4. **Domestic vs international splits**: the same stats, split by domestic league vs international events.
+5. **Tournament view**: games, team records and top players for one tournament.
+6. **Projection tool**: expected kills, deaths and assists for an upcoming game, plus the chance of going over, under or exactly on a line the user types in.
+
+## Tech stack (and why)
+| Part | Choice | Why |
+|---|---|---|
+| Data source | **Oracle's Elixir** yearly CSVs | One file has every stat we need, and it's refreshed every 6 hours |
+| Data pipeline | **Python 3.12 + pandas**, download with **gdown** | pandas is the standard tool for tables. gdown handles large Google Drive downloads |
+| Website | **Vite + React + TypeScript**, `HashRouter`, plain CSS | Static site, so no server to pay for. TypeScript catches mistakes early |
+| Tests | **pytest** (pipeline), **Vitest** (site) | The standard choice for each language |
+| Daily update + hosting | **GitHub Actions** (daily cron) → **GitHub Pages** | Free, and everything lives on one account |
+
+**No database.** The pipeline writes precomputed JSON files that ship with the site. At this data size that's simpler and faster than a database, and free databases tend to pause when idle.
+
+**Backup source:** the Leaguepedia Cargo API (`https://lol.fandom.com/api.php?action=cargoquery`). It works without logging in, but queries are capped (about 500 rows each) and throttled, and the content is CC BY-SA. Don't use it in v1. It's the fallback if Google Drive downloads break, and a later option for proper tournament names. Its `Tournaments` table marks international events with `Region = "International"`.
+
+## Data source: Oracle's Elixir
+- Public Google Drive folder ID: `1gLSw0RLjBbtaNy0dgnGQDAZOHIgCe-HH` (linked from https://oracleselixir.com/tools/downloads).
+- One file per year: `YYYY_LoL_esports_match_data_from_OraclesElixir.csv`, about 100 MB for recent years. Refreshed every 6 hours, so **don't download more than once a day**.
+- **12 rows per game**: 10 player rows plus 2 team rows. `position` is one of `top, jng, mid, bot, sup, team`. Team rows have `position == "team"`.
+- Columns we use (**from memory, not yet checked**: compare with the real CSV header in Phase 1 and fix this list): `gameid, datacompleteness, league, year, split, playoffs, date, game, patch, side, position, playername, playerid, teamname, teamid, champion, result, kills, deaths, assists, total cs, gamelength`.
+- `datacompleteness` can be `partial` (often LPL). K/D/A, champion and result are still there, but some columns are empty. Never assume every column is filled.
+- Only download **the current year and the previous year** (set in `pipeline/config.py`).
+- **Attribution (must appear in the site footer):** "Data from Oracle's Elixir (oracleselixir.com). Game data © Riot Games. Not endorsed by Riot Games."
+
+## Key definitions
+- **Player identity:** use `playerid`. If it's empty, fall back to `playername`. Show the player's most recent name. A player may have changed names, but their `playerid` stays the same.
+- **Head-to-head opponent:** for a player row, the opponent is the row with the **same `gameid`, same `position`, other `side`**.
+- **Opponent team:** the other `teamname` in the same `gameid`.
+- **International vs domestic:** a game is international if its `league` is in `INTERNATIONAL_LEAGUES` in `pipeline/config.py`. Starting list to confirm against real data in Phase 1: `WLDs` (Worlds), `MSI`, `EWC`, `FST` (First Stand). Everything else is domestic. Every run, the pipeline **prints any league code it hasn't seen before**, so the list can be kept up to date.
+- **Tournament:** `league` + `year` + `split` + `playoffs`. Its key is a URL-safe slug, e.g. `lck-2026-summer-playoffs`. `split` may be blank.
+- **"Game"** means one map, not a whole series.
+
+## Folder layout
+```
+lol-stats/
+  CLAUDE.md, PROGRESS.md, README.md
+  pipeline/            Python: download → clean → write JSON
+    config.py          years, folder ID, international league list
+    download.py        fetch CSVs from Google Drive
+    clean.py           check columns, fix types, drop junk rows
+    build.py           write the JSON files
+    run.py             runs all steps in order
+    analysis/          one-off scripts (e.g. the dispersion check for projections)
+    tests/             pytest + a tiny fixture CSV (a few made-up games)
+    requirements.txt
+  site/                Vite + React + TypeScript
+    src/pages/         PlayerPage, TournamentPage, ProjectionPage, ...
+    src/lib/           pure functions: stats.ts, projection.ts (with tests)
+    public/data/       pipeline output (gitignored)
+  data/raw/            downloaded CSVs (gitignored)
+  .github/workflows/   daily.yml: pipeline → build → deploy
+```
+
+## JSON output (the contract between the pipeline and the site)
+Written to `site/public/data/`. If you change the shape, update this section and both sides in the same step.
+- `meta.json`: `{ updatedAt, years, sourceFiles, rowCount }`
+- `players/index.json`: `[{ id, name, team, position, league }]`, used for search
+- `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }`. Games are sorted newest first.
+- `tournaments/index.json` and `tournaments/<key>.json` (games and team records)
+- `teams.json`: per team, the K/D/A it gives up to each role per game, plus league averages (used by the projection)
+
+`safeId` = `playerid` turned into a file-name-safe string (no colons or slashes).
+
+Rule of thumb: the **pipeline cleans and reshapes**, and the **site computes** aggregates (averages, splits, H2H) in pure functions in `site/src/lib/`. That keeps the stats logic in one place, where it's easy to test.
+
+## Projection method
+- **Per map.** The expected value is a blend of the player's last-10-game average and season average, adjusted by how much the opponent team gives up to that role compared with the league average (from `teams.json`). Assume the opponent's laner, so the user only picks the player and the opponent team.
+- **Distribution:** decide this from the data, not by assumption. In `pipeline/analysis/`, check whether kills, deaths and assists are **overdispersed**, meaning their variance is clearly bigger than their mean. If a stat is, use a **negative binomial** for it. Otherwise use **Poisson**. Write down the result and the numbers here once the check is done. (Assists are expected to need the negative binomial. Kills and deaths must be tested.)
+- **Output:** expected value, P(over), P(under), and P(exactly the line) when the line is a whole number.
+- Champion-specific adjustment and series totals come in a **later phase** (see PROGRESS.md).
+- The page must say: *"Estimates from past stats. Not betting advice."*
+
+## Commands (become real in Phase 0)
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r pipeline/requirements.txt
+python pipeline/run.py          # download + build JSON into site/public/data
+pytest pipeline/tests
+cd site && npm install
+npm run dev                     # local site at http://localhost:5173
+npm test                        # Vitest
+npm run build                   # production build into site/dist
+```
+
+## Coding rules
+1. **Small steps.** Do one PROGRESS.md item, show it working, then tick it in PROGRESS.md.
+2. **Readable over clever.** Short functions with clear names, plus type hints in Python and types in TS. Add a one-line comment where the *why* isn't obvious.
+3. **Fail loudly on bad data.** If an expected column is missing or a file is suspiciously small, the pipeline stops with a clear error. **Never deploy empty or broken data.** The last good site stays live.
+4. **Test the logic.** Pipeline cleaning, the H2H join, stats functions and projection math all get tests. Tests use the small fixture CSV, never the network.
+5. **Never commit** raw CSVs, generated JSON, `.venv`, `node_modules` or secrets (`.gitignore` them). This project needs no secrets or API keys.
+6. **Be polite to data sources.** Download at most once a day, retry with a pause, and set a clear User-Agent for any Leaguepedia calls.
+7. **Stay free.** Don't add paid services. Respect GitHub's limits (Pages site under 1 GB, Actions minutes).
+8. **No new dependency without a reason.** Say why it's needed and what it costs (size, learning).
+9. **Handle the edges in the UI.** Players with under 5 games, partial-data games, name changes, and no matching opponent.
+10. **Keep docs in sync.** If the stack, JSON contract, definitions or commands change, update this file in the same step.
