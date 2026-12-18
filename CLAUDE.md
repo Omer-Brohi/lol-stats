@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Until Phase 0 is done, the folders and commands below are the plan, not files that exist yet.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0 and 1 are done: `pipeline/` and `site/` exist. `pipeline/analysis/`, `site/src/pages`, `site/src/lib` and the workflow file are still plans for later phases.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -63,6 +63,7 @@ lol-stats/
     clean.py           check columns, fix types, drop junk rows
     build.py           write the JSON files
     run.py             runs all steps in order
+    show_player.py     prints a player's last N games from the built JSON (for checking)
     analysis/          one-off scripts (e.g. the dispersion check for projections)
     tests/             pytest + a tiny fixture CSV (a few made-up games)
     requirements.txt
@@ -93,7 +94,7 @@ Rule of thumb: the **pipeline cleans and reshapes**, and the **site computes** a
 - Champion-specific adjustment and series totals come in a **later phase** (see PROGRESS.md).
 - The page must say: *"Estimates from past stats. Not betting advice."*
 
-## Commands (become real in Phase 0)
+## Commands
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r pipeline/requirements.txt

@@ -2,22 +2,23 @@
 
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
-## Status (last updated 2026-12-16)
-**Done:** Phase 0 complete. Git repo pushed to https://github.com/Omer-Brohi/lol-stats (public). Python 3.12 venv with pandas/gdown/pytest, Vite + React + TS app in `site/` (`npm run dev` shows the starter page), README.
+## Status (last updated 2026-12-18)
+**Done:** Phases 0 and 1. Pushed to https://github.com/Omer-Brohi/lol-stats (commit `da39f4e`). `python pipeline/run.py` builds `site/public/data/` from the 2025 + 2026 CSVs: 20,038 games, 4,095 player files, `players/index.json`, `meta.json`. 13 pytest tests pass (`pytest pipeline/tests`). Faker's last 5 games were checked against Leaguepedia and match. The site in `site/` is still the Vite starter page.
 
-**Broken:** Nothing.
+**Broken / known problems:**
+- Google Drive refused the script download ("Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. `download.py` can list the folder but its file download is **untested**. Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup).
+- `WSCI` in `INTERNATIONAL_LEAGUES` is a judgment call from its team list, not confirmed.
 
-**Phase 1 so far:** `config.py` done. Real CSV header checked: every column in CLAUDE.md exists. League codes checked: `WLDs, MSI, EWC, FST` confirmed, plus `ASI, AC, DCGI, WSCI` added as international (`WSCI` least certain). Both CSVs were downloaded by hand into `data/raw/`.
-
-**Known problem:** Google Drive refused the script download (quota error). Phase 8 has an item for a plan.
-
-**Data quirks seen:** some games are `partial` (about 8% in 2025, 2% in 2026); a few `LCP` rows have `year` 2027, so don't assume `year` equals the file's year.
-
-**Phase 1 finished (code):** `clean.py`, `build.py`, `run.py`, `show_player.py` and 13 pytest tests all work on the real 2025+2026 data (20,038 games, 4,095 players, no new league codes, every player row found its opponent). `download.py` is only half-tested (see Known problem).
+**Good to know for Phase 2+:**
+- JSON contract notes (also in CLAUDE.md): `result` is 1 = win, 0 = loss; `cs` and other numbers can be `null` in partial games; `opponent` can be `null`; players with no `playerid` have id `name:<name>` and a hashed file name. Player files exist only for `players/`; tournaments and `teams.json` come in Phases 6 and 7.
+- Data quirks: some games are `partial` (about 8% of 2025 rows, 2% of 2026); a few `LCP` rows have `year` 2027, so `year` is not always the file's year.
+- Output is ~83 MB of JSON (each player file ~20 KB, so the site loads only one at a time). Re-check size in Phase 9.
+- `site/public/data/` is gitignored. In a fresh clone, run `python pipeline/run.py` (needs the CSVs in `data/raw/`) before `npm run dev`, or the site has no data.
+- `python pipeline/show_player.py <name> <n>` prints a player's last n games from the built JSON.
 
 **Next session: do exactly this**
-1. Re-test `download.py` once Drive's quota resets (delete one CSV in `data/raw/`, run `python pipeline/download.py`).
-2. Then Phase 2 (site).
+1. Start Phase 2 (site): the `HashRouter` with Home and Player pages, first item only, one item at a time.
+2. When Drive's quota has reset, re-test `download.py` (delete one CSV in `data/raw/`, run `python pipeline/download.py`). Do this at most once a day.
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
