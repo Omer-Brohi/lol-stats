@@ -1,0 +1,30 @@
+"""Run the whole pipeline: download -> clean -> opponents -> JSON.
+
+    python pipeline/run.py
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # so `import config` works from anywhere
+
+import build
+import clean
+import config
+import download
+
+
+def main() -> None:
+    paths = download.download_all()  # skips files already in data/raw/
+    raw = clean.load_raw(paths)
+    players = clean.clean_players(raw)
+    print(f"{len(players)} player rows, {players['gameid'].nunique()} games")
+    clean.report_leagues(players)
+    players = clean.attach_opponents(players)
+    missing = int(players["opp_player_id"].isna().sum())
+    if missing:
+        print(f"Note: {missing} player rows have no opponent in the same role")
+    build.build_all(players, config.OUTPUT_DIR, [p.name for p in paths], config.YEARS)
+
+
+if __name__ == "__main__":
+    main()

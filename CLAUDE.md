@@ -39,8 +39,9 @@ The owner is a **beginner**. So:
 - Public Google Drive folder ID: `1gLSw0RLjBbtaNy0dgnGQDAZOHIgCe-HH` (linked from https://oracleselixir.com/tools/downloads).
 - One file per year: `YYYY_LoL_esports_match_data_from_OraclesElixir.csv`, about 100 MB for recent years. Refreshed every 6 hours, so **don't download more than once a day**.
 - **12 rows per game**: 10 player rows plus 2 team rows. `position` is one of `top, jng, mid, bot, sup, team`. Team rows have `position == "team"`.
-- Columns we use (**from memory, not yet checked**: compare with the real CSV header in Phase 1 and fix this list): `gameid, datacompleteness, league, year, split, playoffs, date, game, patch, side, position, playername, playerid, teamname, teamid, champion, result, kills, deaths, assists, total cs, gamelength`.
+- Columns we use (**checked against the real 2025 and 2026 files, Dec 2026**: all present, 165 columns in total, we ignore most): `gameid, datacompleteness, league, year, split, playoffs, date, game, patch, side, position, playername, playerid, teamname, teamid, champion, result, kills, deaths, assists, total cs, gamelength`.
 - `datacompleteness` can be `partial` (often LPL). K/D/A, champion and result are still there, but some columns are empty. Never assume every column is filled.
+- **Google Drive may refuse script downloads** ("Too many users have viewed or downloaded this file recently"). This happened on the first try (Dec 2026). Listing the folder still works; the file download doesn't. See the Phase 8 note in PROGRESS.md.
 - Only download **the current year and the previous year** (set in `pipeline/config.py`).
 - **Attribution (must appear in the site footer):** "Data from Oracle's Elixir (oracleselixir.com). Game data © Riot Games. Not endorsed by Riot Games."
 
@@ -48,7 +49,7 @@ The owner is a **beginner**. So:
 - **Player identity:** use `playerid`. If it's empty, fall back to `playername`. Show the player's most recent name. A player may have changed names, but their `playerid` stays the same.
 - **Head-to-head opponent:** for a player row, the opponent is the row with the **same `gameid`, same `position`, other `side`**.
 - **Opponent team:** the other `teamname` in the same `gameid`.
-- **International vs domestic:** a game is international if its `league` is in `INTERNATIONAL_LEAGUES` in `pipeline/config.py`. Starting list to confirm against real data in Phase 1: `WLDs` (Worlds), `MSI`, `EWC`, `FST` (First Stand). Everything else is domestic. Every run, the pipeline **prints any league code it hasn't seen before**, so the list can be kept up to date.
+- **International vs domestic:** a game is international if its `league` is in `INTERNATIONAL_LEAGUES` in `pipeline/config.py`. Checked against the real data: `WLDs` (Worlds), `MSI`, `EWC`, `FST` (First Stand), `ASI`, `AC`, `DCGI`, `WSCI` (the last four judged from their team lists; `WSCI` is the least certain). Everything else is domestic. Every run, the pipeline **prints any league code it hasn't seen before**, so the list can be kept up to date.
 - **Tournament:** `league` + `year` + `split` + `playoffs`. Its key is a URL-safe slug, e.g. `lck-2026-summer-playoffs`. `split` may be blank.
 - **"Game"** means one map, not a whole series.
 
@@ -77,7 +78,7 @@ lol-stats/
 Written to `site/public/data/`. If you change the shape, update this section and both sides in the same step.
 - `meta.json`: `{ updatedAt, years, sourceFiles, rowCount }`
 - `players/index.json`: `[{ id, name, team, position, league }]`, used for search
-- `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }`. Games are sorted newest first.
+- `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }`. Games are sorted newest first. `result` is `1` for a win and `0` for a loss; `date` is Oracle's Elixir's `YYYY-MM-DD HH:MM:SS` text; `cs` and the other numbers can be `null` in partial games; `opponent` is `null` (and `opponentTeam` too) if no same-role opponent exists. A player with no real `playerid` gets the id `name:<playername>` and a hashed `safeId` (`n_` + 12 hex characters).
 - `tournaments/index.json` and `tournaments/<key>.json` (games and team records)
 - `teams.json`: per team, the K/D/A it gives up to each role per game, plus league averages (used by the projection)
 
@@ -97,6 +98,7 @@ Rule of thumb: the **pipeline cleans and reshapes**, and the **site computes** a
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r pipeline/requirements.txt
 python pipeline/run.py          # download + build JSON into site/public/data
+python pipeline/show_player.py Faker 5   # print a player's last 5 games from the built JSON
 pytest pipeline/tests
 cd site && npm install
 npm run dev                     # local site at http://localhost:5173

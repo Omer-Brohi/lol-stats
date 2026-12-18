@@ -7,13 +7,17 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 
 **Broken:** Nothing.
 
-**Not verified yet (check in Phase 1):**
-- The Oracle's Elixir column names in CLAUDE.md are from memory. Compare them with the real CSV header.
-- The international league codes `EWC` and `FST` are guesses.
-- Downloading the Drive files with a script (gdown) hasn't been tried.
+**Phase 1 so far:** `config.py` done. Real CSV header checked: every column in CLAUDE.md exists. League codes checked: `WLDs, MSI, EWC, FST` confirmed, plus `ASI, AC, DCGI, WSCI` added as international (`WSCI` least certain). Both CSVs were downloaded by hand into `data/raw/`.
+
+**Known problem:** Google Drive refused the script download (quota error). Phase 8 has an item for a plan.
+
+**Data quirks seen:** some games are `partial` (about 8% in 2025, 2% in 2026); a few `LCP` rows have `year` 2027, so don't assume `year` equals the file's year.
+
+**Phase 1 finished (code):** `clean.py`, `build.py`, `run.py`, `show_player.py` and 13 pytest tests all work on the real 2025+2026 data (20,038 games, 4,095 players, no new league codes, every player row found its opponent). `download.py` is only half-tested (see Known problem).
 
 **Next session: do exactly this**
-1. Start Phase 1 with `config.py`, one item at a time.
+1. Re-test `download.py` once Drive's quota resets (delete one CSV in `data/raw/`, run `python pipeline/download.py`).
+2. Then Phase 2 (site).
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -25,14 +29,14 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [x] First commit + push
 
 ## Phase 1 — Data pipeline
-- [ ] `config.py`: years to load, Drive folder ID, first `INTERNATIONAL_LEAGUES` list
-- [ ] `download.py`: download only the needed year files into `data/raw/`, with retry
-- [ ] `clean.py`: check required columns exist (stop with a clear error if not), fix types, keep player rows
-- [ ] Print all `league` codes found. Confirm the international list against them and flag any new code
-- [ ] Build the H2H join: attach the same-position opponent from the other side of each game
-- [ ] `build.py`: write `meta.json`, `players/index.json`, `players/<safeId>.json`
-- [ ] Tiny fixture CSV (2–3 made-up games) + pytest tests for cleaning and the H2H join
-- [ ] `run.py` runs everything end to end. Check one real player's JSON by eye against oracleselixir.com
+- [x] `config.py`: years to load, Drive folder ID, first `INTERNATIONAL_LEAGUES` list (checked against real data)
+- [ ] `download.py`: download only the needed year files into `data/raw/`, with retry (written; folder listing works, but the first file download was refused by Drive's quota, so the CSVs were downloaded by hand in a browser. Re-test the script later)
+- [x] `clean.py`: check required columns exist (stop with a clear error if not), fix types, keep player rows
+- [x] Print all `league` codes found. Confirm the international list against them and flag any new code
+- [x] Build the H2H join: attach the same-position opponent from the other side of each game
+- [x] `build.py`: write `meta.json`, `players/index.json`, `players/<safeId>.json`
+- [x] Tiny fixture CSV (2–3 made-up games) + pytest tests for cleaning and the H2H join
+- [x] `run.py` runs everything end to end. Faker's last 5 games checked against Leaguepedia: they match (2026-12-18)
 
 ## Phase 2 — Player search + recent games (feature 1)
 - [ ] Router set up (`HashRouter`) with Home and Player pages
@@ -71,6 +75,11 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [ ] Show the inputs used (sample size, averages, adjustment) and the "Estimates from past stats. Not betting advice." note
 
 ## Phase 8 — Daily updates + free hosting
+- [ ] **Plan for Drive blocking the script download** (it happened on the first try in Phase 1: "Too many users have viewed or downloaded this file recently"). GitHub Actions runs from shared cloud IPs, so this may hit the daily job often. Decide and build a plan before trusting the daily job, for example:
+  - retry a few times with long pauses (e.g. 3 tries over a couple of hours), or try again at the next scheduled run
+  - keep the last good data: if the download fails, the workflow stops and does **not** deploy, so yesterday's site stays live (never publish empty data). Maybe also cache the last good CSVs between runs (GitHub Actions cache) so a rebuild is possible without Drive
+  - use the Leaguepedia Cargo API as a backup source (see CLAUDE.md; capped at ~500 rows per query, so it needs paging, and its columns differ)
+  - make a failed download send a clear email/alert, but don't count it as "site broken"
 - [ ] Vite `base` set to the repo name so the site works on GitHub Pages
 - [ ] `.github/workflows/daily.yml`: daily cron + manual "Run workflow" button → run pipeline → run tests → build → deploy to Pages
 - [ ] Workflow stops without deploying if the pipeline or tests fail, so the last good site stays up
@@ -84,7 +93,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [ ] Footer with Oracle's Elixir and Riot attribution
 - [ ] Champion icons (optional, only from a free source that's OK to use)
 - [ ] Basic page titles and a favicon
-- [ ] Check the site size stays well under GitHub Pages' 1 GB limit
+- [ ] Check the site size stays (Phase 1 output is ~83 MB of JSON in 4,095 player files, ~20 KB each; most of it is the opponent info repeated in every game. Fine for Pages, but re-check)
 
 ## Phase 10 — Projection v2
 - [ ] **Optional champion adjustment:** a toggle to factor in the player's stats on the chosen champion. Blend toward their overall average when they have few games on it (e.g. weight by number of games). Add tests

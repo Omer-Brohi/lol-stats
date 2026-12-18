@@ -1,0 +1,37 @@
+gameid,datacompleteness,league,year,split,playoffs,date,game,side,position,playername,playerid,teamname,teamid,champion,result,kills,deaths,assists,total cs,gamelength
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Blue,top,Zeus,oe:player:zeus,T1,oe:team:T1,Jayce,1,2,1,5,250,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Blue,jng,Oner,oe:player:oner,T1,oe:team:T1,Vi,1,1,2,8,251,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Blue,mid,Faker,oe:player:faker,T1,oe:team:T1,Ahri,1,6,1,7,252,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Blue,bot,Gumayusi,oe:player:gumayusi,T1,oe:team:T1,Jinx,1,5,0,6,253,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Blue,sup,Keria,oe:player:keria,T1,oe:team:T1,Nautilus,1,0,2,12,254,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Blue,team,,,T1,oe:team:T1,,1,14,6,38,,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Red,top,Kiin,oe:player:kiin,Gen.G,oe:team:Gen.G,Ornn,0,1,3,2,250,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Red,jng,Canyon,oe:player:canyon,Gen.G,oe:team:Gen.G,Sejuani,0,2,4,3,251,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Red,mid,Chovy,oe:player:chovy,Gen.G,oe:team:Gen.G,Azir,0,2,6,1,252,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Red,bot,Ruler,oe:player:ruler,Gen.G,oe:team:Gen.G,Ashe,0,1,3,2,253,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Red,sup,Duro,oe:player:duro,Gen.G,oe:team:Gen.G,Lulu,0,0,4,5,254,1800
+G1,complete,LCK,2026,Summer,0,2026-06-01 10:00:00,1,Red,team,,,Gen.G,oe:team:Gen.G,,0,6,20,13,,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Blue,top,Wa1,oe:player:w1,Team WE,oe:team:Team WE,Gnar,1,3,1,4,250,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Blue,jng,Wa2,oe:player:w2,Team WE,oe:team:Team WE,Lee Sin,1,0,1,9,251,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Blue,mid,Wa3,oe:player:w3,Team WE,oe:team:Team WE,Syndra,1,4,0,5,252,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Blue,bot,Wa4,oe:player:w4,Team WE,oe:team:Team WE,Kaisa,1,7,1,3,253,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Blue,sup,Wa5,oe:player:w5,Team WE,oe:team:Team WE,Rell,1,1,1,10,254,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Blue,team,,,Team WE,oe:team:Team WE,,1,15,4,31,,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Red,top,小明,,Invictus Gaming,oe:team:Invictus Gaming,Renekton,0,1,2,2,,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Red,jng,Ig2,oe:player:i2,Invictus Gaming,oe:team:Invictus Gaming,Viego,0,1,3,3,251,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Red,mid,Ig3,oe:player:i3,Invictus Gaming,oe:team:Invictus Gaming,Orianna,0,0,4,1,252,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Red,bot,Ig4,oe:player:i4,Invictus Gaming,oe:team:Invictus Gaming,Zeri,0,2,5,2,253,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Red,sup,Ig5,oe:player:i5,Invictus Gaming,oe:team:Invictus Gaming,Karma,0,0,3,4,254,1800
+G2,partial,LPL,2026,Split 2,1,2026-07-01 10:00:00,1,Red,team,,,Invictus Gaming,oe:team:Invictus Gaming,,0,4,17,12,,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Blue,top,Zeus,oe:player:zeus,T1,oe:team:T1,Gragas,0,1,1,1,250,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Blue,jng,Oner2,oe:player:oner,T1,oe:team:T1,Xin Zhao,0,2,2,2,251,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Blue,mid,Faker,oe:player:faker,T1,oe:team:T1,Ahri,0,3,3,3,252,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Blue,bot,Gumayusi,oe:player:gumayusi,T1,oe:team:T1,Varus,0,4,4,4,253,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Blue,sup,Keria,oe:player:keria,T1,oe:team:T1,Alistar,0,5,5,5,254,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Blue,team,,,T1,oe:team:T1,,0,15,15,15,,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Red,top,Kiin,oe:player:kiin,Gen.G,oe:team:Gen.G,Gwen,1,0,1,2,250,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Red,jng,Canyon,oe:player:canyon,Gen.G,oe:team:Gen.G,Maokai,1,1,2,3,251,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Red,mid,Chovy,oe:player:chovy,Gen.G,oe:team:Gen.G,Taliyah,1,2,3,4,252,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Red,bot,Ruler,oe:player:ruler,Gen.G,oe:team:Gen.G,Aphelios,1,3,4,5,253,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Red,sup,Duro,oe:player:duro,Gen.G,oe:team:Gen.G,Thresh,1,4,5,6,254,1800
+G3,complete,WLDs,2026,,1,2026-10-20 10:00:00,1,Red,team,,,Gen.G,oe:team:Gen.G,,1,10,15,20,,1800
