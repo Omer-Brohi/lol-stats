@@ -46,7 +46,7 @@ def build_players(players: pd.DataFrame) -> tuple[list[dict], dict[str, dict]]:
         latest = rows.iloc[0]  # newest game decides the name, team and role we show
         info = {"id": latest.player_id, "name": latest["name"], "team": latest["team"],
                 "position": latest.position}
-        index.append({**info, "league": latest.league})
+        index.append({**info, "league": latest.league, "file": safe_id})  # file = player file name, no .json
         files[safe_id] = {**info, "games": [_game(r) for r in rows.itertuples(index=False)]}
     index.sort(key=lambda p: p["name"].lower())
     return index, files

@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0 and 1 are done: `pipeline/` and `site/` exist. `pipeline/analysis/`, `site/src/pages`, `site/src/lib` and the workflow file are still plans for later phases.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1 and 2 are done: `pipeline/` and `site/` (router, search, player page) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -68,8 +68,8 @@ lol-stats/
     tests/             pytest + a tiny fixture CSV (a few made-up games)
     requirements.txt
   site/                Vite + React + TypeScript
-    src/pages/         PlayerPage, TournamentPage, ProjectionPage, ...
-    src/lib/           pure functions: stats.ts, projection.ts (with tests)
+    src/pages/         HomePage, PlayerPage (later: TournamentPage, ProjectionPage, ...)
+    src/lib/           types.ts, data.ts (fetching), recent.ts (search, last N, averages), later stats.ts, projection.ts (all with tests)
     public/data/       pipeline output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   .github/workflows/   daily.yml: pipeline → build → deploy
@@ -78,7 +78,7 @@ lol-stats/
 ## JSON output (the contract between the pipeline and the site)
 Written to `site/public/data/`. If you change the shape, update this section and both sides in the same step.
 - `meta.json`: `{ updatedAt, years, sourceFiles, rowCount }`
-- `players/index.json`: `[{ id, name, team, position, league }]`, used for search
+- `players/index.json`: `[{ id, name, team, position, league, file }]`, used for search. `file` is the player's file name without `.json` (the `safeId`), used in site URLs
 - `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }`. Games are sorted newest first. `result` is `1` for a win and `0` for a loss; `date` is Oracle's Elixir's `YYYY-MM-DD HH:MM:SS` text; `cs` and the other numbers can be `null` in partial games; `opponent` is `null` (and `opponentTeam` too) if no same-role opponent exists. A player with no real `playerid` gets the id `name:<playername>` and a hashed `safeId` (`n_` + 12 hex characters).
 - `tournaments/index.json` and `tournaments/<key>.json` (games and team records)
 - `teams.json`: per team, the K/D/A it gives up to each role per game, plus league averages (used by the projection)

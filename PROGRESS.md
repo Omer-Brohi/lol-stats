@@ -2,23 +2,25 @@
 
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
-## Status (last updated 2026-12-18)
-**Done:** Phases 0 and 1. Pushed to https://github.com/Omer-Brohi/lol-stats (commit `da39f4e`). `python pipeline/run.py` builds `site/public/data/` from the 2025 + 2026 CSVs: 20,038 games, 4,095 player files, `players/index.json`, `meta.json`. 13 pytest tests pass (`pytest pipeline/tests`). Faker's last 5 games were checked against Leaguepedia and match. The site in `site/` is still the Vite starter page.
+## Status (last updated 2026-12-19)
+**Done:** Phases 0, 1 and 2. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phase 2 is **not committed yet**.
 
 **Broken / known problems:**
-- Google Drive refused the script download ("Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. `download.py` can list the folder but its file download is **untested**. Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup).
+- Google Drive still refuses the script download (re-tested 2026-12-19 into a temp folder: all 3 tries got "Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. The `download.py` item in Phase 1 stays unticked; Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup). Don't retest more than once a day.
 - `WSCI` in `INTERNATIONAL_LEAGUES` is a judgment call from its team list, not confirmed.
 
-**Good to know for Phase 2+:**
-- JSON contract notes (also in CLAUDE.md): `result` is 1 = win, 0 = loss; `cs` and other numbers can be `null` in partial games; `opponent` can be `null`; players with no `playerid` have id `name:<name>` and a hashed file name. Player files exist only for `players/`; tournaments and `teams.json` come in Phases 6 and 7.
-- Data quirks: some games are `partial` (about 8% of 2025 rows, 2% of 2026); a few `LCP` rows have `year` 2027, so `year` is not always the file's year.
+**Good to know for Phase 3+:**
+- JSON contract notes (also in CLAUDE.md): `result` is 1 = win, 0 = loss; `cs` and other numbers can be `null` in partial games; `opponent` can be `null`; players with no `playerid` have id `name:<name>` and a hashed file name. `players/index.json` entries now also have `file` (the player's file name without `.json`), which is what the site uses in URLs (`#/player/<file>`).
+- Site code: `site/src/lib/` has `types.ts` (JSON shapes), `data.ts` (fetch helpers), `recent.ts` (search, last-N, averages; tested). Pages are in `site/src/pages/`. Averages skip `null` values instead of counting them as 0. New dependencies: `react-router-dom` (the router) and `vitest` (tests).
+- Some names in the index have a leading space (data quirk), so the site trims them.
+- Data quirks: some games are `partial` (about 8% of 2025 rows, 2% of 2026); a few `LCP` rows have `year` 2027.
 - Output is ~83 MB of JSON (each player file ~20 KB, so the site loads only one at a time). Re-check size in Phase 9.
-- `site/public/data/` is gitignored. In a fresh clone, run `python pipeline/run.py` (needs the CSVs in `data/raw/`) before `npm run dev`, or the site has no data.
-- `python pipeline/show_player.py <name> <n>` prints a player's last n games from the built JSON.
+- `site/public/data/` is gitignored. In a fresh clone, run `python pipeline/run.py` (needs the CSVs in `data/raw/`) before `npm run dev`.
 
 **Next session: do exactly this**
-1. Start Phase 2 (site): the `HashRouter` with Home and Player pages, first item only, one item at a time.
-2. When Drive's quota has reset, re-test `download.py` (delete one CSV in `data/raw/`, run `python pipeline/download.py`). Do this at most once a day.
+1. Commit Phase 2 (if not done yet).
+2. Start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
+3. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -31,7 +33,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 
 ## Phase 1 — Data pipeline
 - [x] `config.py`: years to load, Drive folder ID, first `INTERNATIONAL_LEAGUES` list (checked against real data)
-- [ ] `download.py`: download only the needed year files into `data/raw/`, with retry (written; folder listing works, but the first file download was refused by Drive's quota, so the CSVs were downloaded by hand in a browser. Re-test the script later)
+- [ ] `download.py`: download only the needed year files into `data/raw/`, with retry (written; folder listing works, but the first file download was refused by Drive's quota, so the CSVs were downloaded by hand in a browser. Re-tested 2026-12-19 in a temp folder: still refused by Drive)
 - [x] `clean.py`: check required columns exist (stop with a clear error if not), fix types, keep player rows
 - [x] Print all `league` codes found. Confirm the international list against them and flag any new code
 - [x] Build the H2H join: attach the same-position opponent from the other side of each game
@@ -40,12 +42,12 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [x] `run.py` runs everything end to end. Faker's last 5 games checked against Leaguepedia: they match (2026-12-18)
 
 ## Phase 2 — Player search + recent games (feature 1)
-- [ ] Router set up (`HashRouter`) with Home and Player pages
-- [ ] Search box that filters `players/index.json` as you type (name and team)
-- [ ] Player page: header (name, team, role, league)
-- [ ] Last 5 / last 10 toggle: table of champion, K/D/A, CS, opponent team, opposing laner, result
-- [ ] Averages row for the selected window
-- [ ] Loading, "player not found" and "fewer than 5 games" states
+- [x] Router set up (`HashRouter`) with Home and Player pages
+- [x] Search box that filters `players/index.json` as you type (name and team)
+- [x] Player page: header (name, team, role, league)
+- [x] Last 5 / last 10 toggle: table of champion, K/D/A, CS, opponent team, opposing laner, result
+- [x] Averages row for the selected window
+- [x] Loading, "player not found" and "fewer than 5 games" states
 
 ## Phase 3 — Champion stats (feature 2)
 - [ ] `stats.ts`: group games by champion → games, win rate, avg K/D/A, KDA ratio, avg CS (with tests)
