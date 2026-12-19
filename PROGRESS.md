@@ -73,6 +73,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [x] Maps 1-3 on a series with fewer than 3 maps: grey "no map 3" bar, left out of the hit rate (same for a map the player sat out)
 - [x] Hover on a bar: "Bo5 vs Gen.G, won 3-1, maps 1-3"
 - [x] When the chart shows fewer bars than selected (e.g. All), also show the hit rate across everything selected ("Over in 41 of 87 (47%) across all")
+- [x] Series view: fourth stat card with the average total per series for the stat picked in the dropdown ("Avg kills, maps 1-3")
 
 ## Phase 3 — Champion stats (feature 2)
 - [ ] `stats.ts`: group games by champion → games, win rate, avg K/D/A, KDA ratio, avg CS (with tests)
@@ -124,6 +125,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 
 ## Phase 9 — Polish
 - [ ] Works well on a phone (tables scroll, tap targets big enough)
+- [ ] Replace the chart's bar tooltips (plain SVG `<title>`, which is slow to appear and doesn't work on a phone) with a custom tooltip that shows right away on hover and opens on tap
 - [ ] Footer with Oracle's Elixir and Riot attribution
 - [ ] Champion icons (optional, only from a free source that's OK to use)
 - [ ] Basic page titles and a favicon

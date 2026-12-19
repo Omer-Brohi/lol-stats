@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countedMaps, countedValues, groupSeries, makeBar, mapsText, selectUnits, unitGames, leftOutGames } from './series'
+import { barAverage, countText, countedMaps, countedValues, groupSeries, makeBar, mapsText, selectUnits, unitGames, leftOutGames } from './series'
 import type { Game } from './types'
 
 /** One map. `id` + `map` + `format` place it in a series; wins/losses are the series score. */
@@ -100,5 +100,24 @@ describe('makeBar', () => {
     const [first] = selectUnits(all, 'map', 'all', 1 as never)
     expect(makeBar(first, 'map', 'kills')).toMatchObject({ status: 'ok', value: 12 })
     expect(makeBar(first, 'map', 'kills').tip).toContain('Bo5 · map 4')
+  })
+})
+
+describe('barAverage', () => {
+  const units = selectUnits(all, 'full', 'all', 'all') // S5 (kills 3,6,9,12), S3 (1,2,3), S2 (11,12)
+  it('averages the series totals', () => {
+    const r = barAverage(units.map((u) => makeBar(u, 'auto', 'kills'))) // 18, 3, 23
+    expect(r.counted).toBe(3)
+    expect(r.avg).toBeCloseTo((18 + 3 + 23) / 3)
+  })
+  it('skips grey bars instead of counting them as 0', () => {
+    const r = barAverage(units.map((u) => makeBar(u, 'maps13', 'kills'))) // 18, 6, short
+    expect(r).toMatchObject({ counted: 2, left: 1 })
+    expect(r.avg).toBe(12)
+  })
+  it('is null with nothing to count', () => expect(barAverage([]).avg).toBeNull())
+  it('has words for each mode', () => {
+    expect(countText('maps13')).toBe('maps 1-3')
+    expect(countText('auto')).toBe('auto')
   })
 })

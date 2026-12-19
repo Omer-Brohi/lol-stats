@@ -144,3 +144,14 @@ export const makeBars = (units: Unit[], mode: CountBy, stat: StatKey): Bar[] => 
 
 /** Values that count toward the hit rate (everything that isn't "ok" becomes null and is skipped). */
 export const countedValues = (bars: Bar[]): (number | null)[] => bars.map((b) => (b.status === 'ok' ? b.value : null))
+
+/** Average of the bars that count (status "ok"). `left` = bars skipped (short series, sat-out map, missing data). */
+export function barAverage(bars: Bar[]): { avg: number | null; counted: number; left: number } {
+  const values = countedValues(bars).filter((v): v is number => v !== null)
+  const total = values.reduce((a, b) => a + b, 0)
+  return { avg: values.length ? total / values.length : null, counted: values.length, left: bars.length - values.length }
+}
+
+/** Words for the stat card: "maps 1-3" / "full series" / "auto". */
+export const countText = (mode: CountBy): string =>
+  mode === 'maps12' ? 'maps 1+2' : mode === 'maps13' ? 'maps 1-3' : mode === 'full' ? 'full series' : 'auto'

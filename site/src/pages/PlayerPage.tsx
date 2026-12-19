@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { loadPlayer } from '../lib/data'
 import GameChart from '../components/GameChart'
-import StatCards from '../components/StatCards'
+import StatCards, { type ExtraCard } from '../components/StatCards'
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
-import { COUNT_BY, FORMAT_FILTERS, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
+import { COUNT_BY, FORMAT_FILTERS, barAverage, countText, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
 import { averages, kdaText } from '../lib/recent'
 import type { Game, PlayerFile } from '../lib/types'
 
@@ -76,6 +76,16 @@ function PlayerView({ file }: { file: string }) {
   const avg = averages(shown)
   const latest = player.games[0]
   const bars = makeBars(units, mode, stat)
+  // Series view only: the average total per series for the stat picked in the chart's dropdown
+  const statName = stat === 'cs' ? 'CS' : stat
+  const seriesAvg = barAverage(bars)
+  const extra: ExtraCard | undefined = seriesView
+    ? {
+        label: mode === 'auto' ? `Avg ${statName} per series` : `Avg ${statName}, ${countText(mode)}`,
+        value: num(seriesAvg.avg),
+        sub: `${mode === 'auto' ? 'Bo3: maps 1+2, Bo5: maps 1-3 · ' : ''}${seriesAvg.counted} series counted${seriesAvg.left ? `, ${seriesAvg.left} left out` : ''}`,
+      }
+    : undefined
 
   return (
     <section>
@@ -154,7 +164,7 @@ function PlayerView({ file }: { file: string }) {
         </p>
       ) : (
         <>
-        <StatCards avg={avg} />
+        <StatCards avg={avg} extra={extra} />
         <GameChart bars={bars} stat={stat} onStatChange={setStat} mode={mode} />
         <div className="table-wrap">
           <table>

@@ -2,8 +2,10 @@ import { kdaText, type Averages } from '../lib/recent'
 
 const num = (value: number | null, digits = 1) => (value === null ? '–' : value.toFixed(digits))
 
-/** Three summary cards for the selected games: average K/D/A, KDA ratio, win rate. */
-export default function StatCards({ avg }: { avg: Averages }) {
+export type ExtraCard = { label: string; value: string; sub: string }
+
+/** Three summary cards for the selected games, plus an optional fourth (series view: average total per series). */
+export default function StatCards({ avg, extra }: { avg: Averages; extra?: ExtraCard }) {
   return (
     <div className="cards">
       <div className="card">
@@ -20,6 +22,13 @@ export default function StatCards({ avg }: { avg: Averages }) {
         <div className="card-value">{avg.winRate === null ? '–' : `${Math.round(avg.winRate * 100)}%`}</div>
         <div className="card-sub">{avg.wins} W – {avg.losses} L</div>
       </div>
+      {extra && (
+        <div className="card">
+          <div className="card-label">{extra.label}</div>
+          <div className="card-value">{extra.value}</div>
+          <div className="card-sub">{extra.sub}</div>
+        </div>
+      )}
     </div>
   )
 }
