@@ -3,7 +3,7 @@
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
 ## Status (last updated 2026-12-19)
-**Done:** Phases 0, 1, 2 and 2.5. Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phase 2 is committed; Phase 2.5 is **not committed yet**.
+**Done:** Phases 0, 1, 2 and 2.5. Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phases 2 and 2.5 are committed and pushed.
 
 **Broken / known problems:**
 - Google Drive still refuses the script download (re-tested 2026-12-19 into a temp folder: all 3 tries got "Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. The `download.py` item in Phase 1 stays unticked; Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup). Don't retest more than once a day.
@@ -18,8 +18,8 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - `site/public/data/` is gitignored. In a fresh clone, run `python pipeline/run.py` (needs the CSVs in `data/raw/`) before `npm run dev`.
 
 **Next session: do exactly this**
-1. Commit Phase 2.5 (if not done yet).
-2. Start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
+1. Do Phase 2.6 (series view) first. It isn't planned in detail yet, so add its section to this file before building it.
+2. Then start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
 3. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
 
 ## Phase 0 — Setup
