@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHART_MAX_GAMES, chartGames, hitRate, parseLine, selectGames, verdict } from './chart'
+import { CHART_MAX_GAMES, chartWindow, hitRate, parseLine, selectGames, verdict } from './chart'
 import type { Game } from './types'
 
 const games = (n: number): Game[] =>
@@ -13,14 +13,14 @@ describe('selectGames', () => {
   })
 })
 
-describe('chartGames', () => {
+describe('chartWindow', () => {
   it('keeps only the most recent games, oldest first', () => {
-    const shown = chartGames(games(100))
+    const shown = chartWindow(games(100))
     expect(shown).toHaveLength(CHART_MAX_GAMES)
     expect(shown[0].gameId).toBe('g29')
     expect(shown[shown.length - 1].gameId).toBe('g0')
   })
-  it('reverses short lists too', () => expect(chartGames(games(3)).map((g) => g.gameId)).toEqual(['g2', 'g1', 'g0']))
+  it('reverses short lists too', () => expect(chartWindow(games(3)).map((g) => g.gameId)).toEqual(['g2', 'g1', 'g0']))
 })
 
 describe('parseLine', () => {

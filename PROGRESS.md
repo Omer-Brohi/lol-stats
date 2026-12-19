@@ -3,7 +3,7 @@
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
 ## Status (last updated 2026-12-19)
-**Done:** Phases 0, 1, 2 and 2.5. Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phases 2 and 2.5 are committed and pushed.
+**Done:** Phases 0, 1, 2, 2.5 and 2.6. Phase 2.6 (series view) = the pipeline now groups games into series (new `pipeline/series.py`) and every game in the player JSON has a `series` object (id, map number, format, maps, wins, losses). The player page has a "Count by" row (Auto / Per map / Maps 1+2 / Maps 1-3 / Full series) and a format filter (All / Bo3 only / Bo5 only); in series modes each bar is one series and Last 5/10/20/All counts series. 32 Vitest tests and 31 pytest tests pass. Phase 2.6 is committed (not pushed yet). Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phases 2 and 2.5 are committed and pushed.
 
 **Broken / known problems:**
 - Google Drive still refuses the script download (re-tested 2026-12-19 into a temp folder: all 3 tries got "Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. The `download.py` item in Phase 1 stays unticked; Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup). Don't retest more than once a day.
@@ -17,10 +17,16 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - Output is ~83 MB of JSON (each player file ~20 KB, so the site loads only one at a time). Re-check size in Phase 9.
 - `site/public/data/` is gitignored. In a fresh clone, run `python pipeline/run.py` (needs the CSVs in `data/raw/`) before `npm run dev`.
 
+**Series facts (Phase 2.6):**
+- Checked on real data (2025 + 2026): 4,660 Bo3, 1,497 Bo5, 3,155 Bo1 and 55 "unknown" series (a map missing from the data, or a level score like 1-1). Examples that match reality: Worlds 2025 final T1 3-2 KT Rolster (Bo5, 5 maps), MSI 2025 Gen.G 3-2 T1.
+- Known limit: a **Bo2** that ends 2-0 looks like a Bo3 2-0 (format comes from the score only). Bo2s that end 1-1 become "unknown" and are left out. Mostly HLL.
+- The player JSON grew from ~83 MB to ~104 MB because of the `series` object in every game. Re-check size in Phase 9.
+- In series view the stat cards and table use every map of the series shown (not just the counted maps). "Last N" counts series.
+- Per-map mode also respects the format filter (keeps only maps from Bo3 / Bo5 series).
+
 **Next session: do exactly this**
-1. Do Phase 2.6 (series view) first. It isn't planned in detail yet, so add its section to this file before building it.
-2. Then start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
-3. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
+1. Start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
+2. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -56,6 +62,17 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [x] Line box (e.g. 4.5): drawn as a horizontal line across the chart, bars green when over and red when under (grey when exactly on the line), hit rate such as "Over in 7 of 10". Each stat remembers its own line
 - [x] Stat cards at the top: average K/D/A, KDA, win rate. Table stays below the chart
 - [x] Pure helpers with tests in `site/src/lib/chart.ts` (range selection, chart window, line parsing, hit rate). No new library: the chart is plain SVG
+
+## Phase 2.6 — Series view (before Phase 3)
+- [x] Pipeline `series.py`: series id per game (same league + same two teams, map numbers 1, 2, 3... in a row, under 12 hours apart), map number, format from the score (winner has 1 / 2 / 3 map wins = Bo1 / Bo3 / Bo5; unclear = null), series maps and the player's team's wins / losses. Checked against real Bo3 and Bo5 series. Tests in `pipeline/tests/test_series.py`
+- [x] Pipeline writes a `series` object on every game in the player files
+- [x] `site/src/lib/series.ts` (with tests): group maps into series, maps counted per mode, bars with status (ok / no map N / sat out / no data)
+- [x] "Count by" option above the chart: Auto / Per map / Maps 1+2 / Maps 1-3 / Full series. Each bar is one series with the stat added up. Last 5 / 10 / 20 / All counts series. Line and hit rate work on series ("Over 9.5 in 6 of 10 series")
+- [x] Auto = Bo3 → maps 1+2, Bo5 → maps 1-3. Bo1 and unclear-format series are left out of series view
+- [x] Format filter: All formats / Bo3 only / Bo5 only
+- [x] Maps 1-3 on a series with fewer than 3 maps: grey "no map 3" bar, left out of the hit rate (same for a map the player sat out)
+- [x] Hover on a bar: "Bo5 vs Gen.G, won 3-1, maps 1-3"
+- [x] When the chart shows fewer bars than selected (e.g. All), also show the hit rate across everything selected ("Over in 41 of 87 (47%) across all")
 
 ## Phase 3 — Champion stats (feature 2)
 - [ ] `stats.ts`: group games by champion → games, win rate, avg K/D/A, KDA ratio, avg CS (with tests)

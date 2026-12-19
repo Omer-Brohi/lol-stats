@@ -1,5 +1,3 @@
-import type { Game } from './types'
-
 export type StatKey = 'kills' | 'deaths' | 'assists' | 'cs'
 export const STATS: { key: StatKey; label: string }[] = [
   { key: 'kills', label: 'Kills' },
@@ -15,12 +13,11 @@ export const CHART_MAX_GAMES = 30
 /** The table adds this many rows at a time. */
 export const TABLE_PAGE = 20
 
-/** The player's selected games (input is newest first; 'all' keeps everything). */
-export const selectGames = (games: Game[], range: Range): Game[] =>
-  range === 'all' ? games : games.slice(0, range)
+/** The newest games (or series) in the range. Input is newest first; 'all' keeps everything. */
+export const selectGames = <T,>(items: T[], range: Range): T[] => (range === 'all' ? items : items.slice(0, range))
 
-/** Games for the chart: the most recent CHART_MAX_GAMES, oldest first so time runs left to right. */
-export const chartGames = (games: Game[]): Game[] => games.slice(0, CHART_MAX_GAMES).reverse()
+/** Bars for the chart: the most recent CHART_MAX_GAMES of a newest-first list, oldest first so time runs left to right. */
+export const chartWindow = <T,>(items: T[]): T[] => items.slice(0, CHART_MAX_GAMES).reverse()
 
 /** Turns what the user typed ("4.5", "4,5", " 3 ") into a line, or null if it's blank or not a number. */
 export function parseLine(text: string): number | null {

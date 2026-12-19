@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2 and 2.5 are done: `pipeline/` and `site/` (router, search, player page with cards, chart and table) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2, 2.5 and 2.6 are done: `pipeline/` and `site/` (router, search, player page with cards, chart, table and series view) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -15,7 +15,7 @@ The owner is a **beginner**. So:
 - After each step, tell the owner how to see it working (a command to run, a page to open).
 
 ## Features
-1. **Player search**: last 5 and last 10 games, each with champion, kills, deaths, assists, CS, opponent team and opposing laner.
+1. **Player search**: last 5 and last 10 games, each with champion, kills, deaths, assists, CS, opponent team and opposing laner. Also a **series view** (Bo3 / Bo5 totals over maps 1+2, 1-3 or the full series, with a format filter).
 2. **Champion stats**: per player and champion: games, win rate, average K/D/A, KDA ratio, CS.
 3. **Head-to-head**: the player against the opposing player in the same role in each game (top vs top, jungle vs jungle…), with totals and a per-opponent record.
 4. **Domestic vs international splits**: the same stats, split by domestic league vs international events.
@@ -52,6 +52,7 @@ The owner is a **beginner**. So:
 - **International vs domestic:** a game is international if its `league` is in `INTERNATIONAL_LEAGUES` in `pipeline/config.py`. Checked against the real data: `WLDs` (Worlds), `MSI`, `EWC`, `FST` (First Stand), `ASI`, `AC`, `DCGI`, `WSCI` (the last four judged from their team lists; `WSCI` is the least certain). Everything else is domestic. Every run, the pipeline **prints any league code it hasn't seen before**, so the list can be kept up to date.
 - **Tournament:** `league` + `year` + `split` + `playoffs`. Its key is a URL-safe slug, e.g. `lck-2026-summer-playoffs`. `split` may be blank.
 - **"Game"** means one map, not a whole series.
+- **Series:** Oracle's Elixir has no series id, so `pipeline/series.py` builds one: same `league`, same two teams, `game` (map) numbers going 1, 2, 3... in a row and under 12 hours apart. The series id is the `gameid` of its first game. **Format** comes from the score: the winner has 1 map win = Bo1, 2 = Bo3, 3 = Bo5. A series with a missing map number or a level score (1-1) has format `null` and stays out of series view. Known limit: a Bo2 that ends 2-0 looks like a Bo3.
 
 ## Folder layout
 ```
@@ -61,6 +62,7 @@ lol-stats/
     config.py          years, folder ID, international league list
     download.py        fetch CSVs from Google Drive
     clean.py           check columns, fix types, drop junk rows
+    series.py          group games into series: series id, map number, format (Bo1/Bo3/Bo5)
     build.py           write the JSON files
     run.py             runs all steps in order
     show_player.py     prints a player's last N games from the built JSON (for checking)
@@ -70,7 +72,7 @@ lol-stats/
   site/                Vite + React + TypeScript
     src/pages/         HomePage, PlayerPage (later: TournamentPage, ProjectionPage, ...)
     src/components/    StatCards, GameChart (plain SVG, no chart library)
-    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), later stats.ts, projection.ts (all with tests)
+    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), later stats.ts, projection.ts (all with tests)
     public/data/       pipeline output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   .github/workflows/   daily.yml: pipeline → build → deploy
@@ -80,7 +82,7 @@ lol-stats/
 Written to `site/public/data/`. If you change the shape, update this section and both sides in the same step.
 - `meta.json`: `{ updatedAt, years, sourceFiles, rowCount }`
 - `players/index.json`: `[{ id, name, team, position, league, file }]`, used for search. `file` is the player's file name without `.json` (the `safeId`), used in site URLs
-- `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }`. Games are sorted newest first. `result` is `1` for a win and `0` for a loss; `date` is Oracle's Elixir's `YYYY-MM-DD HH:MM:SS` text; `cs` and the other numbers can be `null` in partial games; `opponent` is `null` (and `opponentTeam` too) if no same-role opponent exists. A player with no real `playerid` gets the id `name:<playername>` and a hashed `safeId` (`n_` + 12 hex characters).
+- `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }, series: { id, map, format, maps, wins, losses }`. Games are sorted newest first. `result` is `1` for a win and `0` for a loss; `date` is Oracle's Elixir's `YYYY-MM-DD HH:MM:SS` text; `cs` and the other numbers can be `null` in partial games; `opponent` is `null` (and `opponentTeam` too) if no same-role opponent exists. `series` is `null` if the game couldn't be placed in a series; `format` is `"Bo1"`, `"Bo3"`, `"Bo5"` or `null` (unclear); `map` is the map number (1, 2, 3...); `maps` is how many maps the whole series had; `wins` / `losses` are the player's team's maps won / lost in the series. `series` is `null` if the game couldn't be placed in a series; `format` is `"Bo1"`, `"Bo3"`, `"Bo5"` or `null` (unclear); `map` is the map number (1, 2, 3...); `maps` is how many maps the whole series had; `wins` / `losses` are the player's team's maps won / lost in that series. A player with no real `playerid` gets the id `name:<playername>` and a hashed `safeId` (`n_` + 12 hex characters).
 - `tournaments/index.json` and `tournaments/<key>.json` (games and team records)
 - `teams.json`: per team, the K/D/A it gives up to each role per game, plus league averages (used by the projection)
 

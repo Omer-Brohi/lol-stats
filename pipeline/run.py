@@ -1,4 +1,4 @@
-"""Run the whole pipeline: download -> clean -> opponents -> JSON.
+"""Run the whole pipeline: download -> clean -> series -> opponents -> JSON.
 
     python pipeline/run.py
 """
@@ -11,6 +11,7 @@ import build
 import clean
 import config
 import download
+import series
 
 
 def main() -> None:
@@ -19,6 +20,8 @@ def main() -> None:
     players = clean.clean_players(raw)
     print(f"{len(players)} player rows, {players['gameid'].nunique()} games")
     clean.report_leagues(players)
+    players = series.add_series(players)
+    series.report_series(players)
     players = clean.attach_opponents(players)
     missing = int(players["opp_player_id"].isna().sum())
     if missing:

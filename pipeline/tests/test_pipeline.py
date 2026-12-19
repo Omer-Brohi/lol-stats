@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import build
 import clean
+import series
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mini.csv"
 
@@ -21,7 +22,7 @@ def players() -> pd.DataFrame:
 
 @pytest.fixture
 def with_opponents(players) -> pd.DataFrame:
-    return clean.attach_opponents(players)
+    return clean.attach_opponents(series.add_series(players))
 
 
 def test_keeps_only_player_rows(players):
@@ -116,3 +117,11 @@ def test_partial_game_cs_is_null_in_json(with_opponents, tmp_path):
     # Ig1's side/role is the one whose CS was blanked; its opponent is Wa1 (blue top)
     wa1 = json.loads((tmp_path / "players" / "oe_player_w1.json").read_text(encoding="utf-8"))
     assert wa1["games"][0]["opponent"]["cs"] is None
+
+
+def test_build_writes_series_info(with_opponents, tmp_path):
+    build.build_all(with_opponents, tmp_path, ["mini.csv"], [2026])
+    faker = json.loads((tmp_path / "players" / "oe_player_faker.json").read_text(encoding="utf-8"))
+    # G1 is a single map (map 1, T1 won): a Bo1 from T1's point of view
+    assert faker["games"][1]["series"] == {"id": "G1", "map": 1, "format": "Bo1", "maps": 1, "wins": 1, "losses": 0}
+    assert faker["games"][0]["series"]["losses"] == 1  # G3: T1 lost its only map

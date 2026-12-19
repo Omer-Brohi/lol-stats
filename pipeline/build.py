@@ -23,13 +23,20 @@ def _game(row) -> dict:
             "deaths": _clean(row.opp_deaths), "assists": _clean(row.opp_assists),
             "cs": _clean(row.opp_cs),
         }
+    # Series info (null when the game couldn't be placed in a series). format is null when unclear.
+    series = None
+    if _clean(row.series_id) is not None:
+        series = {
+            "id": row.series_id, "map": _clean(row.map_number), "format": _clean(row.series_format),
+            "maps": _clean(row.series_maps), "wins": _clean(row.series_wins), "losses": _clean(row.series_losses),
+        }
     return {
         "gameId": row.gameid, "date": row.date, "league": row.league,
         "tournamentKey": row.tournament_key, "isInternational": bool(row.is_international),
         "side": row.side, "result": _clean(row.result),  # 1 = win, 0 = loss
         "champion": row.champion, "kills": _clean(row.kills), "deaths": _clean(row.deaths),
         "assists": _clean(row.assists), "cs": _clean(row.cs), "gameLength": _clean(row.game_length),
-        "opponentTeam": _clean(row.opp_team), "opponent": opponent,
+        "opponentTeam": _clean(row.opp_team), "opponent": opponent, "series": series,
     }
 
 

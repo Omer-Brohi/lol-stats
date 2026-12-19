@@ -5,7 +5,7 @@ import type { Game, IndexPlayer } from './types'
 const game = (over: Partial<Game> = {}): Game => ({
   gameId: 'g', date: '2026-01-01 00:00:00', league: 'LCK', tournamentKey: 'k', isInternational: false,
   side: 'Blue', result: 1, champion: 'Ahri', kills: 2, deaths: 1, assists: 3, cs: 300,
-  gameLength: 1800, opponentTeam: 'X', opponent: null, ...over,
+  gameLength: 1800, opponentTeam: 'X', opponent: null, series: null, ...over,
 })
 const player = (name: string, team: string): IndexPlayer =>
   ({ id: name, name, team, position: 'mid', league: 'LCK', file: name })
