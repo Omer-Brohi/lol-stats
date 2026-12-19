@@ -26,6 +26,8 @@ export type Averages = {
   assists: number | null
   cs: number | null
   kda: number | null // (kills + assists) / deaths, from totals
+  /** Wins / (wins + losses); null when no game has a result. */
+  winRate: number | null
   /** Games that had K/D/A recorded; lower than `games` when some are partial. */
   gamesWithKda: number
 }
@@ -39,9 +41,11 @@ export function averages(games: Game[]): Averages {
   const withKda = games.filter((g) => g.kills !== null && g.deaths !== null && g.assists !== null)
   const sum = (key: 'kills' | 'deaths' | 'assists') => withKda.reduce((total, g) => total + (g[key] ?? 0), 0)
   const deaths = sum('deaths')
+  const wins = games.filter((g) => g.result === 1).length
+  const decided = wins + games.filter((g) => g.result === 0).length
   return {
     games: games.length,
-    wins: games.filter((g) => g.result === 1).length,
+    wins,
     losses: games.filter((g) => g.result === 0).length,
     kills: mean(withKda.map((g) => g.kills)),
     deaths: mean(withKda.map((g) => g.deaths)),
@@ -50,5 +54,9 @@ export function averages(games: Game[]): Averages {
     // zero deaths: KDA is undefined, so show "Perfect" in the UI instead of dividing by zero
     kda: withKda.length === 0 ? null : deaths === 0 ? Infinity : (sum('kills') + sum('assists')) / deaths,
     gamesWithKda: withKda.length,
+    winRate: decided === 0 ? null : wins / decided,
   }
 }
+
+/** KDA for display; zero deaths shows "Perfect". */
+export const kdaText = (kda: number | null): string => (kda === null ? '–' : kda === Infinity ? 'Perfect' : kda.toFixed(2))

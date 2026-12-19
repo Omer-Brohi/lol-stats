@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { loadPlayer } from '../lib/data'
-import { averages, lastGames } from '../lib/recent'
+import GameChart from '../components/GameChart'
+import StatCards from '../components/StatCards'
+import { RANGES, TABLE_PAGE, selectGames, type Range } from '../lib/chart'
+import { averages, kdaText } from '../lib/recent'
 import type { Game, PlayerFile } from '../lib/types'
 
 const ROLES: Record<string, string> = { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Support' }
 
 const num = (value: number | null, digits = 1) => (value === null ? '–' : value.toFixed(digits))
 const stat = (value: number | null) => (value === null ? '–' : String(value))
-const kdaText = (kda: number | null) => (kda === null ? '–' : kda === Infinity ? 'Perfect' : kda.toFixed(2))
 
 function KdaCells({ k, d, a }: { k: number | null; d: number | null; a: number | null }) {
   return <>{k === null || d === null || a === null ? '–' : `${k} / ${d} / ${a}`}</>
@@ -48,7 +50,8 @@ export default function PlayerPage() {
 function PlayerView({ file }: { file: string }) {
   const [player, setPlayer] = useState<PlayerFile | null | undefined>(undefined) // undefined = loading, null = not found
   const [error, setError] = useState<string | null>(null)
-  const [count, setCount] = useState<5 | 10>(5)
+  const [range, setRange] = useState<Range>(10)
+  const [visible, setVisible] = useState(TABLE_PAGE) // table rows showing; "Show more" adds a page
 
   useEffect(() => {
     loadPlayer(file).then(setPlayer).catch((e: Error) => setError(e.message))
@@ -60,7 +63,8 @@ function PlayerView({ file }: { file: string }) {
     return <p>Player not found. <Link to="/">Search again</Link></p>
   }
 
-  const shown = lastGames(player.games, count)
+  const shown = selectGames(player.games, range)
+  const wanted = range === 'all' ? shown.length : range
   const avg = averages(shown)
   const latest = player.games[0]
 
@@ -74,12 +78,18 @@ function PlayerView({ file }: { file: string }) {
       </p>
 
       <div className="toggle" role="group" aria-label="Number of games">
-        {([5, 10] as const).map((n) => (
-          <button key={n} className={count === n ? 'active' : ''} onClick={() => setCount(n)}>Last {n}</button>
+        {RANGES.map((r) => (
+          <button
+            key={r}
+            className={range === r ? 'active' : ''}
+            onClick={() => { setRange(r); setVisible(TABLE_PAGE) }}
+          >
+            {r === 'all' ? 'All' : `Last ${r}`}
+          </button>
         ))}
       </div>
 
-      {shown.length < count && (
+      {shown.length < wanted && (
         <p className="note">Only {shown.length} {shown.length === 1 ? 'game' : 'games'} on record, so these numbers are a small sample.</p>
       )}
       {avg.gamesWithKda < shown.length && (
@@ -89,17 +99,20 @@ function PlayerView({ file }: { file: string }) {
       {shown.length === 0 ? (
         <p className="muted">No games found for this player.</p>
       ) : (
+        <>
+        <StatCards avg={avg} />
+        <GameChart games={shown} totalSelected={shown.length} />
         <div className="table-wrap">
           <table>
             <thead>
               <tr><th>Date</th><th>Result</th><th>Champion</th><th>K / D / A</th><th>CS</th><th>Opponent team</th><th>Opposing laner</th></tr>
             </thead>
             <tbody>
-              {shown.map((g) => <GameRow key={g.gameId} game={g} />)}
+              {shown.slice(0, visible).map((g) => <GameRow key={g.gameId} game={g} />)}
             </tbody>
             <tfoot>
               <tr>
-                <td>Average</td>
+                <td>Average{shown.length > 1 && ` (${shown.length})`}</td>
                 <td>{avg.wins}–{avg.losses}</td>
                 <td />
                 <td>{num(avg.kills)} / {num(avg.deaths)} / {num(avg.assists)} <span className="muted">(KDA {kdaText(avg.kda)})</span></td>
@@ -109,6 +122,13 @@ function PlayerView({ file }: { file: string }) {
             </tfoot>
           </table>
         </div>
+        {visible < shown.length && (
+          <button className="more" onClick={() => setVisible(visible + TABLE_PAGE)}>
+            Show more ({Math.min(TABLE_PAGE, shown.length - visible)} of {shown.length - visible} remaining)
+          </button>
+        )}
+        <p className="muted small">Showing {Math.min(visible, shown.length)} of {shown.length} games.</p>
+        </>
       )}
     </section>
   )

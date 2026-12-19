@@ -47,3 +47,10 @@ describe('averages', () => {
     expect(averages([game({ deaths: 0 })]).kda).toBe(Infinity)
   })
 })
+
+describe('averages: win rate', () => {
+  it('is wins out of decided games', () => {
+    expect(averages([game({ result: 1 }), game({ result: 1 }), game({ result: 0 }), game({ result: null })]).winRate).toBeCloseTo(2 / 3)
+  })
+  it('is null with no results', () => expect(averages([]).winRate).toBeNull())
+})

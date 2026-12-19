@@ -3,7 +3,7 @@
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
 ## Status (last updated 2026-12-19)
-**Done:** Phases 0, 1 and 2. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phase 2 is **not committed yet**.
+**Done:** Phases 0, 1, 2 and 2.5. Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phase 2 is committed; Phase 2.5 is **not committed yet**.
 
 **Broken / known problems:**
 - Google Drive still refuses the script download (re-tested 2026-12-19 into a temp folder: all 3 tries got "Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. The `download.py` item in Phase 1 stays unticked; Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup). Don't retest more than once a day.
@@ -18,7 +18,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - `site/public/data/` is gitignored. In a fresh clone, run `python pipeline/run.py` (needs the CSVs in `data/raw/`) before `npm run dev`.
 
 **Next session: do exactly this**
-1. Commit Phase 2 (if not done yet).
+1. Commit Phase 2.5 (if not done yet).
 2. Start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
 3. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
 
@@ -49,14 +49,28 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [x] Averages row for the selected window
 - [x] Loading, "player not found" and "fewer than 5 games" states
 
+## Phase 2.5 — Visual upgrade (before Phase 3)
+- [x] Game toggle: Last 5 / Last 10 / Last 20 / All (all games in our data, since 2025)
+- [x] Table handles long lists: 20 rows at a time with a "Show more" button
+- [x] Bar chart of the selected games, one bar per game, with a dropdown to switch between kills, deaths, assists and CS. "All" shows only the most recent 30 games (and says so)
+- [x] Line box (e.g. 4.5): drawn as a horizontal line across the chart, bars green when over and red when under (grey when exactly on the line), hit rate such as "Over in 7 of 10". Each stat remembers its own line
+- [x] Stat cards at the top: average K/D/A, KDA, win rate. Table stays below the chart
+- [x] Pure helpers with tests in `site/src/lib/chart.ts` (range selection, chart window, line parsing, hit rate). No new library: the chart is plain SVG
+
 ## Phase 3 — Champion stats (feature 2)
 - [ ] `stats.ts`: group games by champion → games, win rate, avg K/D/A, KDA ratio, avg CS (with tests)
-- [ ] Champion table on the player page, sortable by games played
+- [ ] Champion table on the player page, sortable by games, win rate, kills, assists or KDA
+- [ ] "Top champions" summary at the top of the champion section
 
 ## Phase 4 — Head-to-head (feature 3)
 - [ ] `stats.ts`: H2H totals: the player's averages vs their opponents' averages in the same games (with tests)
 - [ ] H2H section: overall summary plus a per-opponent table (games, W/L, K/D/A for both sides)
 - [ ] Click an opponent to see only the games against them
+
+## Phase 4.5 — Compare players
+- [ ] Second search box on the player page to pick another player
+- [ ] Show both players side by side over the same game range (Last 5 / 10 / 20 / All): stat cards, chart and top champions
+- [ ] Handle edges: different numbers of games, different roles, same player picked twice
 
 ## Phase 5 — Domestic vs international (feature 4)
 - [ ] Filter on the player page: All / Domestic / International, applied to every section above
