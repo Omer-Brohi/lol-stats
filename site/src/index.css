@@ -81,3 +81,11 @@ tfoot td { font-weight: 600; background: var(--surface); }
 .more:hover { background: var(--surface); }
 .champions { margin-top: 1.5rem; }
 .champions h2, section > h2 { font-size: 1.15rem; margin: 1rem 0 0.25rem; }
+
+/* Head-to-head */
+.h2h { margin-top: 2rem; }
+.h2h h2 { font-size: 1.15rem; margin: 1rem 0 0.25rem; }
+.h2h h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+.h2h-pick { display: block; margin: 0.5rem 0 1rem; }
+.h2h-pick select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); max-width: 100%; }
+.h2h-headline { font-size: 1.25rem; margin: 0.5rem 0; }

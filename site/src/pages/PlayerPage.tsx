@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { loadPlayer } from '../lib/data'
 import GameChart from '../components/GameChart'
 import ChampionSection from '../components/ChampionSection'
+import H2HSection from '../components/H2HSection'
 import StatCards, { type ExtraCard } from '../components/StatCards'
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
 import { COUNT_BY, FORMAT_FILTERS, barAverage, countText, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
@@ -201,6 +202,8 @@ function PlayerView({ file }: { file: string }) {
         <p className="muted small">Showing {Math.min(visible, shown.length)} of {shown.length} games.</p>
         </>
       )}
+
+      <H2HSection games={player.games} playerName={player.name.trim()} mode={mode} format={format} />
     </section>
   )
 }
