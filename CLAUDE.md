@@ -71,8 +71,8 @@ lol-stats/
     requirements.txt
   site/                Vite + React + TypeScript
     src/pages/         HomePage, PlayerPage (later: TournamentPage, ProjectionPage, ...)
-    src/components/    StatCards, GameChart, ChampionSection, H2HSection (plain SVG, no chart library)
-    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), h2h.ts (head-to-head: opponents faced, meetings, both sides' averages), projection.ts (all with tests)
+    src/components/    StatCards, GameChart, ChampionSection, H2HSection, CompareSection, CompareChart (plain SVG, no chart library)
+    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), h2h.ts (head-to-head: opponents faced, meetings, both sides' averages), compare.ts (compare two players: pairing bars, warnings), projection.ts (all with tests)
     public/data/       pipeline output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   .github/workflows/   daily.yml: pipeline → build → deploy

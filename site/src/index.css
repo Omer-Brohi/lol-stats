@@ -89,3 +89,25 @@ tfoot td { font-weight: 600; background: var(--surface); }
 .h2h-pick { display: block; margin: 0.5rem 0 1rem; }
 .h2h-pick select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); max-width: 100%; }
 .h2h-headline { font-size: 1.25rem; margin: 0.5rem 0; }
+
+/* Compare players */
+:root { --b: #d97706; }
+@media (prefers-color-scheme: dark) { :root { --b: #fbbf24; } }
+.compare { margin: 1rem 0 1.5rem; }
+.compare h2 { font-size: 1.15rem; margin: 1rem 0 0.25rem; }
+.compare h3 { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
+.compare h4 { font-size: 0.95rem; margin: 0.25rem 0; }
+.compare-search { display: block; }
+.compare-search .search { margin-bottom: 0.5rem; }
+.result-btn { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--border); padding: 0.6rem 0.5rem; cursor: pointer; }
+.result-btn:hover { background: var(--surface); }
+.compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.compare-col { min-width: 0; }
+.compare-col .cards { grid-template-columns: repeat(2, 1fr); }
+.compare-col .card-value { font-size: 1.15rem; }
+@media (max-width: 700px) { .compare-cols { grid-template-columns: 1fr; } }
+.more.inline { margin: 0 0 0 0.5rem; padding: 0.15rem 0.6rem; font-size: 0.85rem; }
+.dot.a, .chart .bar.a { background: var(--accent); fill: var(--accent); }
+.dot.b, .chart .bar.b { background: var(--b); fill: var(--b); }
+.chart .bar.faded { opacity: 0.4; }
+.hit-rate .dot { margin-left: 0; }

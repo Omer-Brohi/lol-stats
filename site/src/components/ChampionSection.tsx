@@ -16,25 +16,33 @@ function TopCard({ label, row, detail }: { label: string; row: ChampionRow | nul
   )
 }
 
+/** The three headline cards (most played, best win rate, best KDA) for a list of games. Also used by the compare view. */
+export function TopChampionCards({ games }: { games: Game[] }) {
+  const rows = championStats(games)
+  const top = topChampions(rows)
+  const gamesText = (r: ChampionRow) => `${r.games} ${r.games === 1 ? 'game' : 'games'}`
+  return (
+    <div className="cards">
+      <TopCard label="Most played" row={top.mostPlayed} detail={(r) => `${gamesText(r)} · ${pct(r.winRate)} win rate`} />
+      <TopCard label="Best win rate" row={top.bestWinRate} detail={(r) => `${pct(r.winRate)} in ${gamesText(r)} (min. ${top.minGames})`} />
+      <TopCard label="Best KDA" row={top.bestKda} detail={(r) => `${kdaText(r.kda)} in ${gamesText(r)} (min. ${top.minGames})`} />
+    </div>
+  )
+}
+
 /** "Top champions" cards and a sortable table, for the games the player page is currently showing. */
 export default function ChampionSection({ games, scope }: { games: Game[]; scope: string }) {
   const [sortBy, setSortBy] = useState<ChampionSort>('games')
   const [minGames, setMinGames] = useState(3)
   const rows = championStats(games)
   if (rows.length === 0) return null
-  const top = topChampions(rows)
   const sorted = sortChampions(filterMinGames(rows, minGames), sortBy)
-  const gamesText = (r: ChampionRow) => `${r.games} ${r.games === 1 ? 'game' : 'games'}`
 
   return (
     <div className="champions">
       <h2>Champions</h2>
       <p className="muted small">Based on {scope}. It follows the Show / Count by / Format choices above.</p>
-      <div className="cards">
-        <TopCard label="Most played" row={top.mostPlayed} detail={(r) => `${gamesText(r)} · ${pct(r.winRate)} win rate`} />
-        <TopCard label="Best win rate" row={top.bestWinRate} detail={(r) => `${pct(r.winRate)} in ${gamesText(r)} (min. ${top.minGames})`} />
-        <TopCard label="Best KDA" row={top.bestKda} detail={(r) => `${kdaText(r.kda)} in ${gamesText(r)} (min. ${top.minGames})`} />
-      </div>
+      <TopChampionCards games={games} />
 
       <div className="options">
         <div>

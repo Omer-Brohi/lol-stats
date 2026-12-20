@@ -4,9 +4,10 @@ import { loadPlayer } from '../lib/data'
 import GameChart from '../components/GameChart'
 import ChampionSection from '../components/ChampionSection'
 import H2HSection from '../components/H2HSection'
-import StatCards, { type ExtraCard } from '../components/StatCards'
+import CompareSection from '../components/CompareSection'
+import StatCards, { seriesExtraCard, type ExtraCard } from '../components/StatCards'
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
-import { COUNT_BY, FORMAT_FILTERS, barAverage, countText, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
+import { COUNT_BY, FORMAT_FILTERS, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
 import { averages, kdaText } from '../lib/recent'
 import type { Game, PlayerFile } from '../lib/types'
 
@@ -78,16 +79,7 @@ function PlayerView({ file }: { file: string }) {
   const avg = averages(shown)
   const latest = player.games[0]
   const bars = makeBars(units, mode, stat)
-  // Series view only: the average total per series for the stat picked in the chart's dropdown
-  const statName = stat === 'cs' ? 'CS' : stat
-  const seriesAvg = barAverage(bars)
-  const extra: ExtraCard | undefined = seriesView
-    ? {
-        label: mode === 'auto' ? `Avg ${statName} per series` : `Avg ${statName}, ${countText(mode)}`,
-        value: num(seriesAvg.avg),
-        sub: `${mode === 'auto' ? 'Bo3: maps 1+2, Bo5: maps 1-3 · ' : ''}${seriesAvg.counted} series counted${seriesAvg.left ? `, ${seriesAvg.left} left out` : ''}`,
-      }
-    : undefined
+  const extra: ExtraCard | undefined = seriesView ? seriesExtraCard(bars, mode, stat) : undefined
 
   return (
     <section>
@@ -142,6 +134,8 @@ function PlayerView({ file }: { file: string }) {
           </div>
         </div>
       </div>
+
+      <CompareSection player={player} file={file} range={range} mode={mode} format={format} />
 
       {seriesView && (
         <p className="muted small">

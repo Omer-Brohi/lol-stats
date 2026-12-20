@@ -1,4 +1,6 @@
 import { kdaText, type Averages } from '../lib/recent'
+import { barAverage, countText, type Bar, type CountBy } from '../lib/series'
+import type { StatKey } from '../lib/chart'
 
 const num = (value: number | null, digits = 1) => (value === null ? '–' : value.toFixed(digits))
 
@@ -31,4 +33,15 @@ export default function StatCards({ avg, extra }: { avg: Averages; extra?: Extra
       )}
     </div>
   )
+}
+
+/** Series view only: the fourth card, the average total per series for the chosen stat. */
+export function seriesExtraCard(bars: Bar[], mode: CountBy, stat: StatKey): ExtraCard {
+  const name = stat === 'cs' ? 'CS' : stat
+  const a = barAverage(bars)
+  return {
+    label: mode === 'auto' ? `Avg ${name} per series` : `Avg ${name}, ${countText(mode)}`,
+    value: num(a.avg),
+    sub: `${mode === 'auto' ? 'Bo3: maps 1+2, Bo5: maps 1-3 · ' : ''}${a.counted} series counted${a.left ? `, ${a.left} left out` : ''}`,
+  }
 }
