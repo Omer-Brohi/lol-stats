@@ -111,3 +111,31 @@ tfoot td { font-weight: 600; background: var(--surface); }
 .dot.b, .chart .bar.b { background: var(--b); fill: var(--b); }
 .chart .bar.faded { opacity: 0.4; }
 .hit-rate .dot { margin-left: 0; }
+
+/* Player page tabs */
+.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin: 1rem 0; overflow-x: auto; }
+.tabs button { flex: 1 1 auto; font: inherit; font-weight: 600; padding: 0.6rem 0.9rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tabs button:hover { color: var(--text); }
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+[role='tabpanel'][hidden] { display: none; }
+[role='tabpanel'] > .h2h, [role='tabpanel'] > .compare, [role='tabpanel'] > .champions { margin-top: 0; }
+
+/* Narrow windows (half a screen, phones) */
+@media (max-width: 640px) {
+  main { padding: 0.75rem; }
+  h1 { font-size: 1.5rem; }
+  .options { display: block; }
+  .options > div { margin-bottom: 0.25rem; }
+  /* Option rows fill the width; the buttons share it and shrink their text instead of overflowing */
+  .options .toggle { display: flex; }
+  .options .toggle button { flex: 1 1 auto; padding: 0.4rem 0.3rem; font-size: 0.85rem; white-space: nowrap; }
+  .tabs button { padding: 0.55rem 0.5rem; font-size: 0.9rem; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; }
+  .card { padding: 0.6rem 0.75rem; }
+  .card-value { font-size: 1.25rem; }
+  .chart-box { padding: 0.6rem; }
+  .chart-controls { gap: 0.5rem 0.75rem; }
+  .line-input { width: 5.5rem; }
+  .h2h-pick select { width: 100%; }
+  th, td { padding: 0.4rem 0.45rem; font-size: 0.9rem; }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { loadPlayer } from '../lib/data'
 import GameChart from '../components/GameChart'
 import ChampionSection from '../components/ChampionSection'
@@ -9,6 +9,7 @@ import StatCards, { seriesExtraCard, type ExtraCard } from '../components/StatCa
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
 import { COUNT_BY, FORMAT_FILTERS, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
 import { averages, kdaText } from '../lib/recent'
+import { DEFAULT_TAB, TABS, parseTab, type TabKey } from '../lib/tabs'
 import type { Game, PlayerFile } from '../lib/types'
 
 const ROLES: Record<string, string> = { top: 'Top', jng: 'Jungle', mid: 'Mid', bot: 'Bot', sup: 'Support' }
@@ -60,6 +61,17 @@ function PlayerView({ file }: { file: string }) {
   const [format, setFormat] = useState<FormatFilter>('all')
   const [stat, setStat] = useState<StatKey>('kills')
   const [visible, setVisible] = useState(TABLE_PAGE) // table rows showing; "Show more" adds a page
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = parseTab(searchParams.get('tab')) // the selected tab lives in the URL (?tab=h2h)
+  // A tab is built the first time it's opened, then only hidden: its chart line, picked opponent and compare player survive tab switches
+  const [opened, setOpened] = useState<Set<TabKey>>(() => new Set([tab]))
+  if (!opened.has(tab)) setOpened(new Set(opened).add(tab))
+  const goToTab = (key: TabKey) => {
+    const next = new URLSearchParams(searchParams)
+    if (key === DEFAULT_TAB) next.delete('tab')
+    else next.set('tab', key)
+    setSearchParams(next) // a normal history step, so the back button returns to the previous tab
+  }
 
   useEffect(() => {
     loadPlayer(file).then(setPlayer).catch((e: Error) => setError(e.message))
@@ -79,6 +91,9 @@ function PlayerView({ file }: { file: string }) {
   const avg = averages(shown)
   const latest = player.games[0]
   const bars = makeBars(units, mode, stat)
+  const emptyText = seriesView || format !== 'all'
+    ? 'No Bo3 / Bo5 games match these choices. Try "Per map" or "All formats".'
+    : 'No games found for this player.'
   const extra: ExtraCard | undefined = seriesView ? seriesExtraCard(bars, mode, stat) : undefined
 
   return (
@@ -135,8 +150,6 @@ function PlayerView({ file }: { file: string }) {
         </div>
       </div>
 
-      <CompareSection player={player} file={file} range={range} mode={mode} format={format} />
-
       {seriesView && (
         <p className="muted small">
           Series view: each bar is one Bo3 / Bo5 series, with the stat added up over the maps chosen
@@ -153,51 +166,79 @@ function PlayerView({ file }: { file: string }) {
       )}
 
       {shown.length === 0 ? (
-        <p className="muted">
-          {seriesView || format !== 'all'
-            ? 'No Bo3 / Bo5 games match these choices. Try "Per map" or "All formats".'
-            : 'No games found for this player.'}
-        </p>
+        <p className="muted">{emptyText}</p>
       ) : (
-        <>
         <StatCards avg={avg} extra={extra} />
-        <GameChart bars={bars} stat={stat} onStatChange={setStat} mode={mode} />
-        <ChampionSection
-          games={shown}
-          scope={`the ${shown.length} ${shown.length === 1 ? 'map' : 'maps'} shown${seriesView ? ` (every map of the ${units.length} ${units.length === 1 ? 'series' : 'series'})` : ''}`}
-        />
-        <h2>Games</h2>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Date</th><th>Series</th><th>Result</th><th>Champion</th><th>K / D / A</th><th>CS</th><th>Opponent team</th><th>Opposing laner</th></tr>
-            </thead>
-            <tbody>
-              {shown.slice(0, visible).map((g) => <GameRow key={g.gameId} game={g} />)}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>Average{shown.length > 1 && ` (${shown.length})`}</td>
-                <td />
-                <td>{avg.wins}–{avg.losses}</td>
-                <td />
-                <td>{num(avg.kills)} / {num(avg.deaths)} / {num(avg.assists)} <span className="muted">(KDA {kdaText(avg.kda)})</span></td>
-                <td>{num(avg.cs, 0)}</td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        {visible < shown.length && (
-          <button className="more" onClick={() => setVisible(visible + TABLE_PAGE)}>
-            Show more ({Math.min(TABLE_PAGE, shown.length - visible)} of {shown.length - visible} remaining)
-          </button>
-        )}
-        <p className="muted small">Showing {Math.min(visible, shown.length)} of {shown.length} games.</p>
-        </>
       )}
 
-      <H2HSection games={player.games} playerName={player.name.trim()} mode={mode} format={format} />
+      <div className="tabs" role="tablist" aria-label="Player sections">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            id={`tab-${t.key}`}
+            role="tab"
+            aria-selected={tab === t.key}
+            aria-controls={`panel-${t.key}`}
+            className={tab === t.key ? 'active' : ''}
+            onClick={() => goToTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden={tab !== 'overview'}>
+        {opened.has('overview') && (shown.length === 0 ? <p className="muted">{emptyText}</p> : (
+          <>
+            <GameChart bars={bars} stat={stat} onStatChange={setStat} mode={mode} />
+            <h2>Games</h2>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Series</th><th>Result</th><th>Champion</th><th>K / D / A</th><th>CS</th><th>Opponent team</th><th>Opposing laner</th></tr>
+                </thead>
+                <tbody>
+                  {shown.slice(0, visible).map((g) => <GameRow key={g.gameId} game={g} />)}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Average{shown.length > 1 && ` (${shown.length})`}</td>
+                    <td />
+                    <td>{avg.wins}–{avg.losses}</td>
+                    <td />
+                    <td>{num(avg.kills)} / {num(avg.deaths)} / {num(avg.assists)} <span className="muted">(KDA {kdaText(avg.kda)})</span></td>
+                    <td>{num(avg.cs, 0)}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            {visible < shown.length && (
+              <button className="more" onClick={() => setVisible(visible + TABLE_PAGE)}>
+                Show more ({Math.min(TABLE_PAGE, shown.length - visible)} of {shown.length - visible} remaining)
+              </button>
+            )}
+            <p className="muted small">Showing {Math.min(visible, shown.length)} of {shown.length} games.</p>
+          </>
+        ))}
+      </div>
+
+      <div id="panel-champions" role="tabpanel" aria-labelledby="tab-champions" hidden={tab !== 'champions'}>
+        {opened.has('champions') && (shown.length === 0 ? <p className="muted">{emptyText}</p> : (
+          <ChampionSection
+            games={shown}
+            scope={`the ${shown.length} ${shown.length === 1 ? 'map' : 'maps'} shown${seriesView ? ` (every map of the ${units.length} series)` : ''}`}
+          />
+        ))}
+      </div>
+
+      <div id="panel-h2h" role="tabpanel" aria-labelledby="tab-h2h" hidden={tab !== 'h2h'}>
+        {opened.has('h2h') && <H2HSection games={player.games} playerName={player.name.trim()} mode={mode} format={format} />}
+      </div>
+
+      <div id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden={tab !== 'compare'}>
+        {opened.has('compare') && <CompareSection player={player} file={file} range={range} mode={mode} format={format} />}
+      </div>
     </section>
   )
 }
