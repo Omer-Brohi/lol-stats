@@ -2,8 +2,8 @@
 
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
-## Status (last updated 2026-12-19)
-**Done:** Phases 0, 1, 2, 2.5 and 2.6. Phase 2.6 (series view) = the pipeline now groups games into series (new `pipeline/series.py`) and every game in the player JSON has a `series` object (id, map number, format, maps, wins, losses). The player page has a "Count by" row (Auto / Per map / Maps 1+2 / Maps 1-3 / Full series) and a format filter (All / Bo3 only / Bo5 only); in series modes each bar is one series and Last 5/10/20/All counts series. 32 Vitest tests and 31 pytest tests pass. Phase 2.6 is committed (not pushed yet). Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phases 2 and 2.5 are committed and pushed.
+## Status (last updated 2026-12-20)
+**Done:** Phases 0, 1, 2, 2.5, 2.6 and 3. Phase 3 (champion stats, not committed yet) = new `site/src/lib/stats.ts` (`championStats`, `sortChampions`, `topChampions`, with tests) and `components/ChampionSection.tsx`: three "Top champions" cards plus a table sortable by games, win rate, kills, assists or KDA with a "Min games" choice (1 / 3 / 5 / 10, default 3; it only filters the table, the top cards always use 3), placed between the chart and the game table. It is built from the same games as the game table, so Show / Count by / Format all apply. 45 Vitest tests pass. Phase 2.6 (series view) = the pipeline now groups games into series (new `pipeline/series.py`) and every game in the player JSON has a `series` object (id, map number, format, maps, wins, losses). The player page has a "Count by" row (Auto / Per map / Maps 1+2 / Maps 1-3 / Full series) and a format filter (All / Bo3 only / Bo5 only); in series modes each bar is one series and Last 5/10/20/All counts series. 32 Vitest tests and 31 pytest tests pass. Phase 2.6 is committed (not pushed yet). Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phases 2 and 2.5 are committed and pushed.
 
 **Broken / known problems:**
 - Google Drive still refuses the script download (re-tested 2026-12-19 into a temp folder: all 3 tries got "Too many users have viewed or downloaded this file recently"). The CSVs in `data/raw/` were downloaded by hand in a browser. The `download.py` item in Phase 1 stays unticked; Phase 8 has an item for a plan (retry, keep last good data, Leaguepedia backup). Don't retest more than once a day.
@@ -25,7 +25,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - Per-map mode also respects the format filter (keeps only maps from Bo3 / Bo5 series).
 
 **Next session: do exactly this**
-1. Start Phase 3 (champion stats): `stats.ts` grouping by champion, with tests, then the table on the player page.
+1. Start Phase 4 (head-to-head): H2H totals in `stats.ts` (with tests), then the section on the player page.
 2. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
 
 ## Phase 0 — Setup
@@ -76,9 +76,9 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - [x] Series view: fourth stat card with the average total per series for the stat picked in the dropdown ("Avg kills, maps 1-3")
 
 ## Phase 3 — Champion stats (feature 2)
-- [ ] `stats.ts`: group games by champion → games, win rate, avg K/D/A, KDA ratio, avg CS (with tests)
-- [ ] Champion table on the player page, sortable by games, win rate, kills, assists or KDA
-- [ ] "Top champions" summary at the top of the champion section
+- [x] `stats.ts`: group games by champion → games, win rate, avg K/D/A, KDA ratio, avg CS (with tests)
+- [x] Champion table on the player page, sortable by games, win rate, kills, assists or KDA, plus a Min games filter (1 / 3 / 5 / 10, default 3). It uses the same games as the game table, so it follows Show / Count by / Format (in series view: every map of the series shown)
+- [x] "Top champions" summary at the top of the champion section: Most played, Best win rate, Best KDA (the two "best" cards need at least 3 games)
 
 ## Phase 4 — Head-to-head (feature 3)
 - [ ] `stats.ts`: H2H totals: the player's averages vs their opponents' averages in the same games (with tests)

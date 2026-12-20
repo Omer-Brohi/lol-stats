@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { loadPlayer } from '../lib/data'
 import GameChart from '../components/GameChart'
+import ChampionSection from '../components/ChampionSection'
 import StatCards, { type ExtraCard } from '../components/StatCards'
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
 import { COUNT_BY, FORMAT_FILTERS, barAverage, countText, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
@@ -166,6 +167,11 @@ function PlayerView({ file }: { file: string }) {
         <>
         <StatCards avg={avg} extra={extra} />
         <GameChart bars={bars} stat={stat} onStatChange={setStat} mode={mode} />
+        <ChampionSection
+          games={shown}
+          scope={`the ${shown.length} ${shown.length === 1 ? 'map' : 'maps'} shown${seriesView ? ` (every map of the ${units.length} ${units.length === 1 ? 'series' : 'series'})` : ''}`}
+        />
+        <h2>Games</h2>
         <div className="table-wrap">
           <table>
             <thead>

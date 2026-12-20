@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2, 2.5 and 2.6 are done: `pipeline/` and `site/` (router, search, player page with cards, chart, table and series view) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2, 2.5, 2.6 and 3 are done: `pipeline/` and `site/` (router, search, player page with cards, chart, table and series view) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -71,8 +71,8 @@ lol-stats/
     requirements.txt
   site/                Vite + React + TypeScript
     src/pages/         HomePage, PlayerPage (later: TournamentPage, ProjectionPage, ...)
-    src/components/    StatCards, GameChart (plain SVG, no chart library)
-    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), later stats.ts, projection.ts (all with tests)
+    src/components/    StatCards, GameChart, ChampionSection (plain SVG, no chart library)
+    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), later H2H in stats.ts, projection.ts (all with tests)
     public/data/       pipeline output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   .github/workflows/   daily.yml: pipeline → build → deploy
