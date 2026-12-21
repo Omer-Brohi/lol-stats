@@ -6,23 +6,24 @@ import { loadIndex, loadPlayer } from '../lib/data'
 import { isSamePlayer, roleWarning, sampleWarning } from '../lib/compare'
 import { averages, searchPlayers } from '../lib/recent'
 import { isSeriesMode, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
+import { filterScope, type Scope } from '../lib/scope'
 import type { Range, StatKey } from '../lib/chart'
 import type { IndexPlayer, PlayerFile } from '../lib/types'
 
-type Props = { player: PlayerFile; file: string; range: Range; mode: CountBy; format: FormatFilter }
+type Props = { player: PlayerFile; file: string; range: Range; mode: CountBy; format: FormatFilter; scope: Scope }
 
 type Other = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; player: PlayerFile }
 
 /** What one player looks like under the page's Show / Count by / Format choices. */
-function view(p: PlayerFile, range: Range, mode: CountBy, format: FormatFilter, stat: StatKey) {
-  const units = selectUnits(p.games, mode, format, range)
+function view(p: PlayerFile, range: Range, mode: CountBy, format: FormatFilter, scope: Scope, stat: StatKey) {
+  const units = selectUnits(filterScope(p.games, scope), mode, format, range)
   const shown = unitGames(units)
   const bars = makeBars(units, mode, stat)
   return { units, shown, bars, avg: averages(shown) }
 }
 
 /** "Compare with": search for a second player, then show both side by side using the page's Show / Count by / Format choices. */
-export default function CompareSection({ player, file, range, mode, format }: Props) {
+export default function CompareSection({ player, file, range, mode, format, scope }: Props) {
   const [index, setIndex] = useState<IndexPlayer[] | null>(null)
   const [query, setQuery] = useState('')
   const [pickedFile, setPickedFile] = useState<string | null>(null)
@@ -93,7 +94,7 @@ export default function CompareSection({ player, file, range, mode, format }: Pr
       {other?.status === 'error' && <p className="error">Couldn't load that player: {other.message}</p>}
       {ready && sameById && <p className="note">That's {nameA} — the same player. Pick someone else to compare with.</p>}
       {ready && !sameById && (
-        <Comparison player={player} other={ready} range={range} mode={mode} format={format} stat={stat} onStatChange={setStat} onClear={clear} />
+        <Comparison player={player} other={ready} range={range} mode={mode} format={format} scope={scope} stat={stat} onStatChange={setStat} onClear={clear} />
       )}
     </div>
   )
@@ -105,18 +106,19 @@ type CompareProps = {
   range: Range
   mode: CountBy
   format: FormatFilter
+  scope: Scope
   stat: StatKey
   onStatChange: (s: StatKey) => void
   onClear: () => void
 }
 
-function Comparison({ player, other, range, mode, format, stat, onStatChange, onClear }: CompareProps) {
+function Comparison({ player, other, range, mode, format, scope, stat, onStatChange, onClear }: CompareProps) {
   const nameA = player.name.trim()
   const nameB = other.name.trim()
   const seriesView = isSeriesMode(mode)
   const unit = seriesView ? 'series' : 'map'
-  const a = view(player, range, mode, format, stat)
-  const b = view(other, range, mode, format, stat)
+  const a = view(player, range, mode, format, scope, stat)
+  const b = view(other, range, mode, format, scope, stat)
   const wanted = range === 'all' ? Math.max(a.units.length, b.units.length) : range
 
   const warnings = [
@@ -145,7 +147,7 @@ function Comparison({ player, other, range, mode, format, stat, onStatChange, on
         Comparing <strong>{nameA}</strong> with <strong>{nameB}</strong>{' '}
         <button className="more inline" onClick={onClear}>Clear</button>
       </p>
-      <p className="muted small">Uses the Show / Count by / Format choices above for both players.</p>
+      <p className="muted small">Uses the Show / Count by / Format / Games choices above for both players.</p>
       {warnings.map((w) => <p key={w} className="note">{w}</p>)}
 
       <div className="compare-cols">

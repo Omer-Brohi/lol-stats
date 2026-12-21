@@ -41,7 +41,7 @@ export default function ChampionSection({ games, scope }: { games: Game[]; scope
   return (
     <div className="champions">
       <h2>Champions</h2>
-      <p className="muted small">Based on {scope}. It follows the Show / Count by / Format choices above.</p>
+      <p className="muted small">Based on {scope}. It follows the Show / Count by / Format / Games choices above.</p>
       <TopChampionCards games={games} />
 
       <div className="options">

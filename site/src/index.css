@@ -139,3 +139,8 @@ tfoot td { font-weight: 600; background: var(--surface); }
   .h2h-pick select { width: 100%; }
   th, td { padding: 0.4rem 0.45rem; font-size: 0.9rem; }
 }
+
+.scope-cards { grid-template-columns: repeat(2, 1fr); }
+.scope-rows { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0.4rem 0 0; }
+.scope-rows dt { color: var(--muted); font-size: 0.85rem; }
+.scope-rows dd { margin: 0; font-weight: 600; text-align: right; }

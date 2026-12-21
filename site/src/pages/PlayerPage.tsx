@@ -5,10 +5,12 @@ import GameChart from '../components/GameChart'
 import ChampionSection from '../components/ChampionSection'
 import H2HSection from '../components/H2HSection'
 import CompareSection from '../components/CompareSection'
+import ScopeSummary from '../components/ScopeSummary'
 import StatCards, { seriesExtraCard, type ExtraCard } from '../components/StatCards'
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
 import { COUNT_BY, FORMAT_FILTERS, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
 import { averages, kdaText } from '../lib/recent'
+import { SCOPES, filterScope, type Scope } from '../lib/scope'
 import { DEFAULT_TAB, TABS, parseTab, type TabKey } from '../lib/tabs'
 import type { Game, PlayerFile } from '../lib/types'
 
@@ -59,6 +61,7 @@ function PlayerView({ file }: { file: string }) {
   const [range, setRange] = useState<Range>(10)
   const [mode, setMode] = useState<CountBy>('auto') // what one bar counts: a map, or a series
   const [format, setFormat] = useState<FormatFilter>('all')
+  const [scope, setScope] = useState<Scope>('all') // Domestic / International / All
   const [stat, setStat] = useState<StatKey>('kills')
   const [visible, setVisible] = useState(TABLE_PAGE) // table rows showing; "Show more" adds a page
   const [searchParams, setSearchParams] = useSearchParams()
@@ -85,7 +88,8 @@ function PlayerView({ file }: { file: string }) {
 
   const seriesView = isSeriesMode(mode)
   const unitName = seriesView ? 'series' : 'map'
-  const units = selectUnits(player.games, mode, format, range) // Last 5 / 10 / 20 / All of them (series or maps)
+  const scopedGames = filterScope(player.games, scope) // everything below uses only these games
+  const units = selectUnits(scopedGames, mode, format, range) // Last 5 / 10 / 20 / All of them (series or maps)
   const shown = unitGames(units) // every map in those units, newest first (table and cards)
   const wanted = range === 'all' ? units.length : range
   const avg = averages(shown)
@@ -93,7 +97,9 @@ function PlayerView({ file }: { file: string }) {
   const bars = makeBars(units, mode, stat)
   const emptyText = seriesView || format !== 'all'
     ? 'No Bo3 / Bo5 games match these choices. Try "Per map" or "All formats".'
-    : 'No games found for this player.'
+    : scope !== 'all'
+      ? `No ${scope} games found for this player. Try "All".`
+      : 'No games found for this player.'
   const extra: ExtraCard | undefined = seriesView ? seriesExtraCard(bars, mode, stat) : undefined
 
   return (
@@ -148,6 +154,20 @@ function PlayerView({ file }: { file: string }) {
             ))}
           </div>
         </div>
+        <div>
+          <span className="option-label">Games</span>
+          <div className="toggle" role="group" aria-label="Domestic or international">
+            {SCOPES.map((c) => (
+              <button
+                key={c.key}
+                className={scope === c.key ? 'active' : ''}
+                onClick={() => { setScope(c.key); setVisible(TABLE_PAGE) }}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {seriesView && (
@@ -188,7 +208,10 @@ function PlayerView({ file }: { file: string }) {
       </div>
 
       <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden={tab !== 'overview'}>
-        {opened.has('overview') && (shown.length === 0 ? <p className="muted">{emptyText}</p> : (
+        {opened.has('overview') && (
+          <>
+            <ScopeSummary games={player.games} />
+            {shown.length === 0 ? <p className="muted">{emptyText}</p> : (
           <>
             <GameChart bars={bars} stat={stat} onStatChange={setStat} mode={mode} />
             <h2>Games</h2>
@@ -220,7 +243,9 @@ function PlayerView({ file }: { file: string }) {
             )}
             <p className="muted small">Showing {Math.min(visible, shown.length)} of {shown.length} games.</p>
           </>
-        ))}
+            )}
+          </>
+        )}
       </div>
 
       <div id="panel-champions" role="tabpanel" aria-labelledby="tab-champions" hidden={tab !== 'champions'}>
@@ -233,11 +258,11 @@ function PlayerView({ file }: { file: string }) {
       </div>
 
       <div id="panel-h2h" role="tabpanel" aria-labelledby="tab-h2h" hidden={tab !== 'h2h'}>
-        {opened.has('h2h') && <H2HSection games={player.games} playerName={player.name.trim()} mode={mode} format={format} />}
+        {opened.has('h2h') && <H2HSection games={scopedGames} playerName={player.name.trim()} mode={mode} format={format} />}
       </div>
 
       <div id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden={tab !== 'compare'}>
-        {opened.has('compare') && <CompareSection player={player} file={file} range={range} mode={mode} format={format} />}
+        {opened.has('compare') && <CompareSection player={player} file={file} range={range} mode={mode} format={format} scope={scope} />}
       </div>
     </section>
   )
