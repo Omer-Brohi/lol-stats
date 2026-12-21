@@ -157,3 +157,32 @@ tfoot td { font-weight: 600; background: var(--surface); }
 .t-list li { padding: 0.25rem 0; }
 .th-sort { font: inherit; font-weight: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
 .th-sort:hover { color: var(--accent); }
+
+/* Line Checker */
+.line-checker h2 { font-size: 1.15rem; margin: 0 0 0.25rem; }
+.line-checker h3 { font-size: 1rem; margin: 1.5rem 0 0.25rem; }
+.lc-inputs { display: flex; flex-wrap: wrap; gap: 0 1.25rem; align-items: flex-end; margin-bottom: 0.5rem; }
+.lc-inputs label { display: block; }
+.lc-inputs .line-input { margin: 0.2rem 0 0.5rem; }
+.lc-inputs .pick { max-width: 16rem; }
+.verdict { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; padding: 0.6rem 0.9rem; border-radius: 10px; border: 2px solid var(--border); margin: 0.5rem 0 0.75rem; }
+.verdict strong { font-size: 1.3rem; }
+.verdict.over { border-color: var(--win); }
+.verdict.over strong { color: var(--win); }
+.verdict.under { border-color: var(--loss); }
+.verdict.under strong { color: var(--loss); }
+.verdict.none strong { color: var(--muted); }
+.sample { margin: 0.5rem 0; }
+.note.warn { border-left-color: var(--loss); }
+.breakdown { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 1rem; margin: 0.75rem 0; }
+.breakdown summary { cursor: pointer; font-weight: 600; }
+.breakdown ul { margin: 0.5rem 0 0.25rem; padding-left: 1.2rem; }
+.breakdown li { margin: 0.25rem 0; }
+.calibration { max-width: 36rem; }
+@media (max-width: 640px) {
+  /* Line and both odds in one row of three; the two dropdowns get a full row each */
+  .lc-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.5rem; }
+  .lc-inputs .line-input { width: 100%; box-sizing: border-box; }
+  .lc-inputs .wide { grid-column: 1 / -1; }
+  .lc-inputs .pick { max-width: 100%; width: 100%; }
+}

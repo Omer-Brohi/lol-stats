@@ -6,10 +6,12 @@ import ChampionSection from '../components/ChampionSection'
 import H2HSection from '../components/H2HSection'
 import CompareSection from '../components/CompareSection'
 import ScopeSummary from '../components/ScopeSummary'
+import LineChecker from '../components/LineChecker'
 import StatCards, { seriesExtraCard, type ExtraCard } from '../components/StatCards'
 import { RANGES, TABLE_PAGE, type Range, type StatKey } from '../lib/chart'
 import { COUNT_BY, FORMAT_FILTERS, isSeriesMode, leftOutGames, makeBars, selectUnits, unitGames, type CountBy, type FormatFilter } from '../lib/series'
 import { averages, kdaText } from '../lib/recent'
+import { filterFormat } from '../lib/lineChecker'
 import { SCOPES, filterScope, type Scope } from '../lib/scope'
 import { DEFAULT_TAB, TABS, parseTab, type TabKey } from '../lib/tabs'
 import type { Game, PlayerFile } from '../lib/types'
@@ -271,6 +273,17 @@ function PlayerView({ file }: { file: string }) {
 
       <div id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden={tab !== 'compare'}>
         {opened.has('compare') && <CompareSection player={player} file={file} range={range} mode={mode} format={format} scope={scope} />}
+      </div>
+
+      <div id="panel-line" role="tabpanel" aria-labelledby="tab-line" hidden={tab !== 'line'}>
+        {opened.has('line') && (
+          <LineChecker
+            games={filterFormat(scopedGames, format)}
+            position={player.position}
+            format={format}
+            filterText={[scope !== 'all' && SCOPES.find((c) => c.key === scope)!.label, format !== 'all' && `${format} only`].filter(Boolean).join(', ')}
+          />
+        )}
       </div>
     </section>
   )

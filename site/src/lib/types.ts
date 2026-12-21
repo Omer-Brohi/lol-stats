@@ -87,3 +87,51 @@ export type TournamentPlayer = {
 }
 
 export type TournamentFile = TournamentSummary & { teamRecords: TeamRecord[]; players: TournamentPlayer[] }
+
+// ---- teams.json and backtest.json (written by `npm run model`, used by the Line Checker) ----
+
+export type Role = 'top' | 'jng' | 'mid' | 'bot' | 'sup'
+
+/** Averages per map; null when no map had the stat (partial data). */
+export type StatAverages = { kills: number | null; deaths: number | null; assists: number | null; cs: number | null }
+
+/** What a team gives up to one role per map (the stats of the player facing it), over its last `window` maps. */
+export type RoleAllowed = StatAverages & { maps: number }
+
+export type TeamEntry = {
+  name: string
+  league: string | null // home league: most-played non-international league in the window (null = only international maps)
+  lastDate: string // "YYYY-MM-DD" of the team's latest map
+  maps: number
+  roles: Partial<Record<Role, RoleAllowed>>
+}
+
+export type TeamsFile = {
+  updatedAt: string
+  window: number // maps per team
+  teams: TeamEntry[] // sorted by league, then name
+  leagues: Record<string, Partial<Record<Role, StatAverages>>> // average per role in each league's domestic maps
+  overall: Partial<Record<Role, StatAverages>> // all leagues combined (fallback)
+}
+
+export type BacktestMode = 'map' | 'maps12' | 'maps13'
+
+export type CalibrationBucket = { from: number; to: number; n: number; avgPredicted: number; hitRate: number }
+
+export type BacktestResult = {
+  predictions: number // games (or series) predicted
+  lines: number // line checks scored (several lines per prediction)
+  brier: number // average squared miss of the model (lower is better)
+  brierNaive: number // same for "hit rate over the last 10"
+  logLossNB: number
+  logLossPoisson: number
+  buckets: CalibrationBucket[]
+}
+
+export type BacktestFile = {
+  generatedAt: string
+  from: string // first predicted date
+  to: string
+  settings: Record<string, number | boolean>
+  stats: Record<string, Partial<Record<BacktestMode, BacktestResult>>>
+}

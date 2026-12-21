@@ -1,4 +1,4 @@
-import type { IndexPlayer, Meta, PlayerFile, TournamentFile, TournamentSummary } from './types'
+import type { BacktestFile, IndexPlayer, Meta, PlayerFile, TeamsFile, TournamentFile, TournamentSummary } from './types'
 
 // BASE_URL is "/" locally and the repo path on GitHub Pages
 const base = import.meta.env.BASE_URL
@@ -18,3 +18,6 @@ export const loadMeta = () => getJson<Meta>('meta.json')
 export const loadPlayer = (file: string) => getJson<PlayerFile>(`players/${encodeURIComponent(file)}.json`)
 export const loadTournamentIndex = async () => (await getJson<TournamentSummary[]>('tournaments/index.json')) ?? []
 export const loadTournament = (key: string) => getJson<TournamentFile>(`tournaments/${encodeURIComponent(key)}.json`)
+// Built by `npm run model`; null when it hasn't been run yet
+export const loadTeams = () => getJson<TeamsFile>('teams.json')
+export const loadBacktest = () => getJson<BacktestFile>('backtest.json')

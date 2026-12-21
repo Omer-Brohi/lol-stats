@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2, 2.5, 2.6, 3, 4, 4.5, 4.6, 5 and 6 are done: `pipeline/` and `site/` (router, search, player page with cards, chart, table and series view) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0 to 7 are done (0, 1, 2, 2.5, 2.6, 3, 4, 4.5, 4.6, 5, 6, 7): `pipeline/` and `site/` (router, search, player page with tabs, tournaments, Line Checker) exist. The daily workflow file is still a plan for Phase 8.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -20,7 +20,7 @@ The owner is a **beginner**. So:
 3. **Head-to-head**: the player against the opposing player in the same role in each game (top vs top, jungle vs jungle…), with totals and a per-opponent record.
 4. **Domestic vs international splits**: the same stats, split by domestic league vs international events.
 5. **Tournament view**: games, team records and top players for one tournament.
-6. **Projection tool**: expected kills, deaths and assists for an upcoming game, plus the chance of going over, under or exactly on a line the user types in.
+6. **Line Checker** (projection tool, a tab on the player page): pick a stat (K / D / A / CS), a line, Count by (per map or a series total) and optionally the opponent team and champion; type the sportsbook's Over / Under odds. Shows the expected value, P(Over), P(Under), P(exactly), the odds with the margin removed, the edge and a verdict (Lean Over / Lean Under / No Edge), plus a backtest calibration table.
 
 ## Tech stack (and why)
 | Part | Choice | Why |
@@ -66,14 +66,15 @@ lol-stats/
     build.py           write the JSON files
     run.py             runs all steps in order
     show_player.py     prints a player's last N games from the built JSON (for checking)
-    analysis/          one-off scripts (e.g. the dispersion check for projections)
+    analysis/          one-off scripts: dispersion.py (is Poisson enough? → no, negative binomial)
     tests/             pytest + a tiny fixture CSV (a few made-up games)
     requirements.txt
   site/                Vite + React + TypeScript
-    src/pages/         HomePage, PlayerPage, TournamentsPage, TournamentPage (later: ProjectionPage, ...)
-    src/components/    StatCards, GameChart, ChampionSection, H2HSection, CompareSection, CompareChart (plain SVG, no chart library)
-    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), h2h.ts (head-to-head: opponents faced, meetings, both sides' averages), compare.ts (compare two players: pairing bars, warnings), projection.ts, scope.ts (Domestic / International filter, domestic vs international summary), tabs.ts (player page tabs, in the URL as `?tab=`), tournaments.ts (tournament list filters + grouping, leaderboard) (all with tests)
-    public/data/       pipeline output (gitignored)
+    src/pages/         HomePage, PlayerPage, TournamentsPage, TournamentPage
+    scripts/model.ts   `npm run model`: builds teams.json + backtest.json from the player files with the site's own lib code (Node 24 runs .ts directly)
+    src/components/    StatCards, GameChart, ChampionSection, H2HSection, CompareSection, CompareChart (plain SVG, no chart library), LineChecker
+    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), h2h.ts (head-to-head: opponents faced, meetings, both sides' averages), compare.ts (compare two players: pairing bars, warnings), odds.ts (American / decimal odds, margin removal), projection.ts (Line Checker model: expected value, negative binomial chances, verdict), teams.ts (what each team gives up per role, rolling), backtest.ts (replay + scoring), lineChecker.ts (the tab's calculation), scope.ts (Domestic / International filter, domestic vs international summary), tabs.ts (player page tabs, in the URL as `?tab=`), tournaments.ts (tournament list filters + grouping, leaderboard) (all with tests)
+    public/data/       pipeline + `npm run model` output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   .github/workflows/   daily.yml: pipeline → build → deploy
 ```
@@ -84,18 +85,35 @@ Written to `site/public/data/`. If you change the shape, update this section and
 - `players/index.json`: `[{ id, name, team, position, league, file }]`, used for search. `file` is the player's file name without `.json` (the `safeId`), used in site URLs
 - `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }, series: { id, map, format, maps, wins, losses }`. Games are sorted newest first. `result` is `1` for a win and `0` for a loss; `date` is Oracle's Elixir's `YYYY-MM-DD HH:MM:SS` text; `cs` and the other numbers can be `null` in partial games; `opponent` is `null` (and `opponentTeam` too) if no same-role opponent exists. `series` is `null` if the game couldn't be placed in a series; `format` is `"Bo1"`, `"Bo3"`, `"Bo5"` or `null` (unclear); `map` is the map number (1, 2, 3...); `maps` is how many maps the whole series had; `wins` / `losses` are the player's team's maps won / lost in the series. `series` is `null` if the game couldn't be placed in a series; `format` is `"Bo1"`, `"Bo3"`, `"Bo5"` or `null` (unclear); `map` is the map number (1, 2, 3...); `maps` is how many maps the whole series had; `wins` / `losses` are the player's team's maps won / lost in that series. A player with no real `playerid` gets the id `name:<playername>` and a hashed `safeId` (`n_` + 12 hex characters).
 - `tournaments/index.json`: `[{ key, name, league, year, split, playoffs, isInternational, startDate, endDate, games, teams }]`, newest first (`games` = maps). `tournaments/<key>.json`: the same fields plus `teamRecords: [{ name, mapWins, mapLosses, seriesWins, seriesLosses }]` and `players: [{ id, file, name, team, position, games: [{ gameId, date, result, champion, kills, deaths, assists, cs, opponentTeam, series }] }]` (slim games, same shapes as in the player files; `position` is the role played most there)
-- `teams.json`: per team, the K/D/A it gives up to each role per game, plus league averages (used by the projection)
+- `teams.json` (written by `npm run model`, not by Python): `{ updatedAt, window, teams: [{ name, league, lastDate, maps, roles: { top: { maps, kills, deaths, assists, cs }, … } }], leagues: { LCK: { top: { kills, deaths, assists, cs }, … } }, overall: { top: {…}, … } }`. Per team, what it **gives up** per map to each role (the stats of the player facing it) over its last `window` (20) maps. `league` is the team's **home league** (most-played non-international league in those maps; `null` = only international maps). `leagues` = each league's per-role average over its last 300 domestic maps; `overall` = all leagues combined. Only teams with a map in the last year. Known limit: a player's role is taken from their player file (latest role), so the rare role swap counts under the newer role.
+- `backtest.json` (written by `npm run model`): `{ generatedAt, from, to, settings, stats: { kills: { map | maps12 | maps13: { predictions, lines, brier, brierNaive, logLossNB, logLossPoisson, buckets: [{ from, to, n, avgPredicted, hitRate }] } }, … } }`
 
 `safeId` = `playerid` turned into a file-name-safe string (no colons or slashes).
 
 Rule of thumb: the **pipeline cleans and reshapes**, and the **site computes** aggregates (averages, splits, H2H) in pure functions in `site/src/lib/`. That keeps the stats logic in one place, where it's easy to test.
 
-## Projection method
-- **Per map.** The expected value is a blend of the player's last-10-game average and season average, adjusted by how much the opponent team gives up to that role compared with the league average (from `teams.json`). Assume the opponent's laner, so the user only picks the player and the opponent team.
-- **Distribution:** decide this from the data, not by assumption. In `pipeline/analysis/`, check whether kills, deaths and assists are **overdispersed**, meaning their variance is clearly bigger than their mean. If a stat is, use a **negative binomial** for it. Otherwise use **Poisson**. Write down the result and the numbers here once the check is done. (Assists are expected to need the negative binomial. Kills and deaths must be tested.)
-- **Output:** expected value, P(over), P(under), and P(exactly the line) when the line is a whole number.
-- Champion-specific adjustment and series totals come in a **later phase** (see PROGRESS.md).
-- The page must say: *"Estimates from past stats. Not betting advice."*
+## Projection method (Line Checker)
+Code: `site/src/lib/projection.ts` (one copy of the model, used by the page and by `scripts/model.ts`).
+- **Expected value per map** = blend × opponent factor × champion factor.
+  - **Blend** = 30% recent form + 70% season average. Recent form = the last 10 maps, a map's weight halving every 5 maps back. Season = the maps from the newest map's calendar year (under 10 → the last 40 maps). The backtest picked 30% over 50% and 70%.
+  - **Opponent factor** = (what the team gives up per map to that role over its last 20 maps) ÷ (its **home league's** average for that role), pulled toward 1.0 as if it had 20 extra average maps: `(n·ratio + 20) / (n + 20)`. The home league is used even at international events (an LPL team at Worlds is compared with LPL), because nearly all of a team's maps are against its own league. A team with only international maps is compared with all leagues combined.
+  - **Champion factor** (optional) = the player's average on the champion pulled toward their overall average as if it had 10 extra average maps, ÷ overall average.
+  - The page's Domestic / International and Format filters choose which of the player's maps the model learns from. Show (Last N) is ignored.
+- **Distribution: negative binomial for all four stats** (variance = mean + mean²/r). Checked Dec 2026 on 2025 + 2026 data (`pipeline/analysis/dispersion.py`, 2,687 players with 10+ maps):
+
+  | Stat | median variance ÷ mean | players over 1.2 | best r (true mean known) | r used, per map | r used, series (per map) |
+  |---|---|---|---|---|---|
+  | Kills | 1.98 | 90% | 3.2 | 3.0 | 2.4 |
+  | Deaths | 1.24 | 56% | 11.3 | 8.1 | 5.5 |
+  | Assists | 2.74 | 99% | 3.7 | 3.5 | 2.9 |
+  | CS | 8.4 | 99% | 24 | 22.5 | 15.2 |
+
+  Deaths are only mildly overdispersed, but the negative binomial still beat Poisson for them in both the dispersion check and the backtest (log-loss 0.569 vs 0.573 per map). r is about the same for every role (support kills are the exception at ~2.3), so one r per stat. The "r used" values are the ones that fit the backtest best (`npm run model -- --tune`). They're a bit smaller (wider) than the dispersion check's, because the expected value is itself an estimate.
+- **Series totals**: expected = maps × per-map value; distribution = negative binomial with size maps × r (series). Maps of one series vary together a little, so deaths and CS use a smaller series r. Auto = maps 1+2 for a Bo3, maps 1-3 for a Bo5. Maps 1-3 on a Bo3 shows a warning (map 3 may not be played).
+- **Odds**: American (sign, or 100+) or decimal (1-100). Implied = 1 ÷ decimal. Margin removed by scaling Over and Under to add up to 100%. On a whole-number line, "exactly" is a push, so the model's Over is compared as P(Over) ÷ (1 − P(exactly)).
+- **Verdict**: Lean Over / Lean Under only with an edge of **4 points or more** and **15+ maps** in the filtered games; otherwise No Edge with the reason. The sample size is always shown.
+- **Backtest** (`npm run model`): every 2026 map, and every Bo3 / Bo5 series (maps 1+2; maps 1-3 for Bo5), predicted using only earlier days, opponent factors included. Lines = the nearest .5 line ± 2 steps (step ≈ half a standard deviation). Result (Dec 2026, 86,537 maps): kills per map Brier 0.182 vs 0.198 for the naive "last 10 hit rate"; the model beats the naive rate for every stat and mode, and predicted 50-60% Over hit 57.0%. No historical odds exist in our data, so it tests the chances, not betting profit.
+- The page must say: *"Estimates from past stats, not guarantees. Not betting advice."*
 
 ## Commands
 ```bash
@@ -103,10 +121,13 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r pipeline/requirements.txt
 python pipeline/run.py          # download + build JSON into site/public/data
 python pipeline/show_player.py Faker 5   # print a player's last 5 games from the built JSON
+python pipeline/analysis/dispersion.py   # dispersion check (Poisson vs negative binomial)
 pytest pipeline/tests
 cd site && npm install
 npm run dev                     # local site at http://localhost:5173
 npm test                        # Vitest
+npm run model                   # teams.json + backtest.json for the Line Checker (after run.py; ~15 s)
+npm run model -- --tune         # also compare settings and fit r (prints only)
 npm run build                   # production build into site/dist
 ```
 

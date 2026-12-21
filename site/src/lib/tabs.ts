@@ -4,6 +4,7 @@ export const TABS = [
   { key: 'champions', label: 'Champions' },
   { key: 'h2h', label: 'Head-to-head' },
   { key: 'compare', label: 'Compare' },
+  { key: 'line', label: 'Line Checker' },
 ] as const
 
 export type TabKey = (typeof TABS)[number]['key']
