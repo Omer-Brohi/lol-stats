@@ -90,7 +90,7 @@ def clean_players(raw: pd.DataFrame, min_rows: int = config.MIN_PLAYER_ROWS) -> 
 
     df["map_number"] = pd.to_numeric(df["game"], errors="coerce").astype("Int64")  # map 1, 2, 3... of its series
     df = df.rename(columns={"playername": "name", "teamname": "team"})
-    keep = ["gameid", "date", "map_number", "league", "year", "tournament_key", "is_international", "partial",
+    keep = ["gameid", "date", "map_number", "league", "year", "split", "playoffs", "tournament_key", "is_international", "partial",
             "side", "position", "player_id", "safe_id", "name", "team", "champion",
             "result", "kills", "deaths", "assists", "cs", "game_length"]
     df = df[keep].reset_index(drop=True)

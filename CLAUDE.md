@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2, 2.5, 2.6, 3, 4, 4.5, 4.6 and 5 are done: `pipeline/` and `site/` (router, search, player page with cards, chart, table and series view) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0, 1, 2, 2.5, 2.6, 3, 4, 4.5, 4.6, 5 and 6 are done: `pipeline/` and `site/` (router, search, player page with cards, chart, table and series view) exist. `pipeline/analysis/` and the workflow file are still plans for later phases.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -70,9 +70,9 @@ lol-stats/
     tests/             pytest + a tiny fixture CSV (a few made-up games)
     requirements.txt
   site/                Vite + React + TypeScript
-    src/pages/         HomePage, PlayerPage (later: TournamentPage, ProjectionPage, ...)
+    src/pages/         HomePage, PlayerPage, TournamentsPage, TournamentPage (later: ProjectionPage, ...)
     src/components/    StatCards, GameChart, ChampionSection, H2HSection, CompareSection, CompareChart (plain SVG, no chart library)
-    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), h2h.ts (head-to-head: opponents faced, meetings, both sides' averages), compare.ts (compare two players: pairing bars, warnings), projection.ts, scope.ts (Domestic / International filter, domestic vs international summary), tabs.ts (player page tabs, in the URL as `?tab=`) (all with tests)
+    src/lib/           types.ts, data.ts (fetching), recent.ts (search, averages), chart.ts (ranges, chart window, over/under line, hit rate), series.ts (series view: grouping, counted maps, bars), stats.ts (champion stats: grouping, sorting, top champions), h2h.ts (head-to-head: opponents faced, meetings, both sides' averages), compare.ts (compare two players: pairing bars, warnings), projection.ts, scope.ts (Domestic / International filter, domestic vs international summary), tabs.ts (player page tabs, in the URL as `?tab=`), tournaments.ts (tournament list filters + grouping, leaderboard) (all with tests)
     public/data/       pipeline output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   .github/workflows/   daily.yml: pipeline → build → deploy
@@ -83,7 +83,7 @@ Written to `site/public/data/`. If you change the shape, update this section and
 - `meta.json`: `{ updatedAt, years, sourceFiles, rowCount }`
 - `players/index.json`: `[{ id, name, team, position, league, file }]`, used for search. `file` is the player's file name without `.json` (the `safeId`), used in site URLs
 - `players/<safeId>.json`: `{ id, name, team, position, games: [...] }`. Each game has: `gameId, date, league, tournamentKey, isInternational, side, result, champion, kills, deaths, assists, cs, gameLength, opponentTeam, opponent: { id, name, champion, kills, deaths, assists, cs }, series: { id, map, format, maps, wins, losses }`. Games are sorted newest first. `result` is `1` for a win and `0` for a loss; `date` is Oracle's Elixir's `YYYY-MM-DD HH:MM:SS` text; `cs` and the other numbers can be `null` in partial games; `opponent` is `null` (and `opponentTeam` too) if no same-role opponent exists. `series` is `null` if the game couldn't be placed in a series; `format` is `"Bo1"`, `"Bo3"`, `"Bo5"` or `null` (unclear); `map` is the map number (1, 2, 3...); `maps` is how many maps the whole series had; `wins` / `losses` are the player's team's maps won / lost in the series. `series` is `null` if the game couldn't be placed in a series; `format` is `"Bo1"`, `"Bo3"`, `"Bo5"` or `null` (unclear); `map` is the map number (1, 2, 3...); `maps` is how many maps the whole series had; `wins` / `losses` are the player's team's maps won / lost in that series. A player with no real `playerid` gets the id `name:<playername>` and a hashed `safeId` (`n_` + 12 hex characters).
-- `tournaments/index.json` and `tournaments/<key>.json` (games and team records)
+- `tournaments/index.json`: `[{ key, name, league, year, split, playoffs, isInternational, startDate, endDate, games, teams }]`, newest first (`games` = maps). `tournaments/<key>.json`: the same fields plus `teamRecords: [{ name, mapWins, mapLosses, seriesWins, seriesLosses }]` and `players: [{ id, file, name, team, position, games: [{ gameId, date, result, champion, kills, deaths, assists, cs, opponentTeam, series }] }]` (slim games, same shapes as in the player files; `position` is the role played most there)
 - `teams.json`: per team, the K/D/A it gives up to each role per game, plus league averages (used by the projection)
 
 `safeId` = `playerid` turned into a file-name-safe string (no colons or slashes).

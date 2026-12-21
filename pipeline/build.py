@@ -59,6 +59,69 @@ def build_players(players: pd.DataFrame) -> tuple[list[dict], dict[str, dict]]:
     return index, files
 
 
+def _tournament_name(league: str, year: int, split, playoffs: bool) -> str:
+    """e.g. "LCK 2026 Summer Playoffs" (a blank split is skipped)."""
+    parts = [league, str(year), split if isinstance(split, str) else "", "Playoffs" if playoffs else ""]
+    return " ".join(p for p in parts if p)
+
+
+def _team_records(rows: pd.DataFrame) -> list[dict]:
+    """Per team: maps won / lost, and series won / lost (only series with a clear format and winner)."""
+    one_per_team_game = rows.drop_duplicates(["gameid", "team"])
+    records = []
+    for team, games in one_per_team_game.groupby("team"):
+        wins = int((games["result"] == 1).sum())
+        series = games.dropna(subset=["series_id"]).drop_duplicates("series_id")
+        series = series[series["series_format"].notna()]
+        records.append({
+            "name": team, "mapWins": wins, "mapLosses": int(len(games) - wins),
+            "seriesWins": int((series["series_wins"] > series["series_losses"]).sum()),
+            "seriesLosses": int((series["series_wins"] < series["series_losses"]).sum()),
+        })
+    return sorted(records, key=lambda r: (-r["seriesWins"], r["seriesLosses"], -r["mapWins"], r["name"]))
+
+
+def _tournament_game(row) -> dict:
+    """The few fields the tournament leaderboard needs for one player in one map."""
+    series = None
+    if _clean(row.series_id) is not None:
+        series = {"id": row.series_id, "map": _clean(row.map_number), "format": _clean(row.series_format),
+                  "maps": _clean(row.series_maps), "wins": _clean(row.series_wins), "losses": _clean(row.series_losses)}
+    return {"gameId": row.gameid, "date": row.date, "result": _clean(row.result), "champion": row.champion,
+            "kills": _clean(row.kills), "deaths": _clean(row.deaths), "assists": _clean(row.assists),
+            "cs": _clean(row.cs), "opponentTeam": _clean(row.opp_team), "series": series}
+
+
+def build_tournaments(players: pd.DataFrame) -> tuple[list[dict], dict[str, dict]]:
+    """Return (list for the tournaments page, {key: tournament file contents}). Index is newest first."""
+    ordered = players.sort_values(["date", "gameid"], ascending=False, kind="stable")
+    index, files = [], {}
+    for key, rows in ordered.groupby("tournament_key", sort=False):
+        first = rows.iloc[0]  # newest row: its league / year / split describe the tournament
+        info = {
+            "key": key, "league": first.league, "year": int(first.year),
+            "split": first.split if isinstance(first.split, str) else "", "playoffs": bool(first.playoffs),
+            "name": _tournament_name(first.league, first.year, first.split, first.playoffs),
+            "isInternational": bool(first.is_international),
+            "startDate": rows["date"].min()[:10], "endDate": rows["date"].max()[:10],
+        }
+        teams = _team_records(rows)
+        player_list = []
+        for safe_id, p_rows in rows.groupby("safe_id", sort=False):
+            latest = p_rows.iloc[0]  # newest game decides team and name; the most-played role is the role
+            player_list.append({
+                "id": latest.player_id, "file": safe_id, "name": latest["name"], "team": latest.team,
+                "position": p_rows["position"].value_counts().index[0],
+                "games": [_tournament_game(r) for r in p_rows.itertuples(index=False)],
+            })
+        player_list.sort(key=lambda p: p["name"].lower())
+        summary = {**info, "games": int(rows["gameid"].nunique()), "teams": len(teams)}
+        index.append(summary)
+        files[key] = {**summary, "teamRecords": teams, "players": player_list}
+    index.sort(key=lambda t: (t["endDate"], t["key"]), reverse=True)
+    return index, files
+
+
 def build_all(players: pd.DataFrame, output_dir: Path, source_files: list[str], years: list[int]) -> None:
     index, files = build_players(players)
     if len(files) != players["safe_id"].nunique():
@@ -71,8 +134,13 @@ def build_all(players: pd.DataFrame, output_dir: Path, source_files: list[str], 
     for safe_id, data in files.items():
         _write(output_dir / "players" / f"{safe_id}.json", data)
     _write(output_dir / "players" / "index.json", index)
+    t_index, t_files = build_tournaments(players)
+    shutil.rmtree(output_dir / "tournaments", ignore_errors=True)
+    for key, data in t_files.items():
+        _write(output_dir / "tournaments" / f"{key}.json", data)
+    _write(output_dir / "tournaments" / "index.json", t_index)
     _write(output_dir / "meta.json", {
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "years": years, "sourceFiles": source_files, "rowCount": int(len(players)),
     })
-    print(f"Wrote {len(files)} player files, index.json and meta.json to {output_dir}")
+    print(f"Wrote {len(files)} player files, {len(t_files)} tournament files, index.json and meta.json to {output_dir}")

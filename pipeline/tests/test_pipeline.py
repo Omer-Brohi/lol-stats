@@ -125,3 +125,25 @@ def test_build_writes_series_info(with_opponents, tmp_path):
     # G1 is a single map (map 1, T1 won): a Bo1 from T1's point of view
     assert faker["games"][1]["series"] == {"id": "G1", "map": 1, "format": "Bo1", "maps": 1, "wins": 1, "losses": 0}
     assert faker["games"][0]["series"]["losses"] == 1  # G3: T1 lost its only map
+
+
+def test_build_writes_tournaments(with_opponents, tmp_path):
+    build.build_all(with_opponents, tmp_path, ["mini.csv"], [2026])
+    index = json.loads((tmp_path / "tournaments" / "index.json").read_text(encoding="utf-8"))
+    assert len(index) == 3
+    assert [t["endDate"] for t in index] == sorted((t["endDate"] for t in index), reverse=True)  # newest first
+    by_key = {t["key"]: t for t in index}
+    assert by_key["wlds-2026-playoffs"]["isInternational"] is True
+    assert by_key["wlds-2026-playoffs"]["name"] == "WLDs 2026 Playoffs"
+    assert by_key["lck-2026-summer"]["name"] == "LCK 2026 Summer"
+    assert by_key["lck-2026-summer"]["games"] == 1 and by_key["lck-2026-summer"]["teams"] == 2
+    lck = json.loads((tmp_path / "tournaments" / "lck-2026-summer.json").read_text(encoding="utf-8"))
+    assert lck["startDate"] == lck["endDate"] == "2026-06-01"
+    records = {t["name"]: t for t in lck["teamRecords"]}
+    assert (records["T1"]["mapWins"], records["T1"]["mapLosses"]) == (1, 0)
+    assert (records["T1"]["seriesWins"], records["Gen.G"]["seriesLosses"]) == (1, 1)  # a Bo1 counts as a series
+    assert lck["teamRecords"][0]["name"] == "T1"  # best record first
+    assert len(lck["players"]) == 10
+    faker = next(p for p in lck["players"] if p["name"] == "Faker")
+    assert faker["file"] == "oe_player_faker" and faker["position"] == "mid" and len(faker["games"]) == 1
+    assert faker["games"][0]["kills"] == 6 and faker["games"][0]["opponentTeam"] == "Gen.G"

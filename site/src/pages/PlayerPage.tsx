@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { loadPlayer } from '../lib/data'
+import { loadPlayer, loadTournamentIndex } from '../lib/data'
 import GameChart from '../components/GameChart'
 import ChampionSection from '../components/ChampionSection'
 import H2HSection from '../components/H2HSection'
@@ -23,11 +23,12 @@ function KdaCells({ k, d, a }: { k: number | null; d: number | null; a: number |
   return <>{k === null || d === null || a === null ? '–' : `${k} / ${d} / ${a}`}</>
 }
 
-function GameRow({ game }: { game: Game }) {
+function GameRow({ game, tournamentName }: { game: Game; tournamentName: string }) {
   const opp = game.opponent
   return (
     <tr>
       <td>{game.date.slice(0, 10)}</td>
+      <td>{game.tournamentKey ? <Link to={`/tournament/${encodeURIComponent(game.tournamentKey)}`}>{tournamentName}</Link> : '–'}</td>
       <td>{game.series?.format ? `${game.series.format} · map ${game.series.map}` : '–'}</td>
       <td className={game.result === 1 ? 'win' : game.result === 0 ? 'loss' : ''}>
         {game.result === 1 ? 'W' : game.result === 0 ? 'L' : '–'}
@@ -75,6 +76,12 @@ function PlayerView({ file }: { file: string }) {
     else next.set('tab', key)
     setSearchParams(next) // a normal history step, so the back button returns to the previous tab
   }
+
+  // Tournament names for the games table (a missing list just shows the key instead)
+  const [tournamentNames, setTournamentNames] = useState<Map<string, string>>(new Map())
+  useEffect(() => {
+    loadTournamentIndex().then((list) => setTournamentNames(new Map(list.map((t) => [t.key, t.name])))).catch(() => {})
+  }, [])
 
   useEffect(() => {
     loadPlayer(file).then(setPlayer).catch((e: Error) => setError(e.message))
@@ -218,14 +225,15 @@ function PlayerView({ file }: { file: string }) {
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Date</th><th>Series</th><th>Result</th><th>Champion</th><th>K / D / A</th><th>CS</th><th>Opponent team</th><th>Opposing laner</th></tr>
+                  <tr><th>Date</th><th>Tournament</th><th>Series</th><th>Result</th><th>Champion</th><th>K / D / A</th><th>CS</th><th>Opponent team</th><th>Opposing laner</th></tr>
                 </thead>
                 <tbody>
-                  {shown.slice(0, visible).map((g) => <GameRow key={g.gameId} game={g} />)}
+                  {shown.slice(0, visible).map((g) => <GameRow key={g.gameId} game={g} tournamentName={tournamentNames.get(g.tournamentKey) ?? g.tournamentKey} />)}
                 </tbody>
                 <tfoot>
                   <tr>
                     <td>Average{shown.length > 1 && ` (${shown.length})`}</td>
+                    <td />
                     <td />
                     <td>{avg.wins}–{avg.losses}</td>
                     <td />
