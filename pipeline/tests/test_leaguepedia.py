@@ -135,3 +135,66 @@ def test_a_disagreement_is_reported_and_the_most_seen_wins():
 def test_chosen_games_show_everyone_newest_and_oldest():
     games = [our_game(f"LOLTMNT01_{day}", f"2026-01-0{day} 10:00:00", OURS) for day in (1, 2, 3)]
     assert match.choose_games(pd.concat(games)) == ["LOLTMNT01_1", "LOLTMNT01_3"]  # the middle one adds nobody
+
+
+def test_a_real_id_beats_a_name_only_id_even_when_seen_less():
+    pairs = pd.DataFrame({"date": ["2026-01-03", "2026-01-02", "2026-01-01"],
+                          "lp_player": ["Link"] * 3, "player_id": ["name:TTB Link", "name:TTB Link", "oe:player:1"]})
+    result, conflicts = match.names(pairs, "lp_player", "player_id")
+    assert result == {"Link": "oe:player:1"}
+    assert conflicts == []
+
+
+def test_a_tie_goes_to_the_newest_game():
+    pairs = pd.DataFrame({"date": ["2026-01-01", "2026-01-02"],
+                          "lp_player": ["Link"] * 2, "player_id": ["id:old", "id:new"]})
+    result, _ = match.names(pairs, "lp_player", "player_id")
+    assert result == {"Link": "id:new"}
+
+
+def test_same_id_but_another_champion_is_not_paired():
+    ours = our_game("LOLTMNT01_1", "2026-01-01 10:00:00", OURS)
+    theirs = leaguepedia_game(ours, "LOLTMNT01_1", "2026-01-01 10:00:00", LINKS)
+    theirs[0]["champion"] = "Someone Else"
+    pairs = match.pair_by_id(ours, match.tidy(theirs))
+    assert len(pairs) == 9
+    assert "id:p0" not in set(pairs["player_id"])
+
+
+def test_rows_we_cannot_use_are_dropped():
+    ours = our_game("LOLTMNT01_1", "2026-01-01 10:00:00", OURS)
+    theirs = leaguepedia_game(ours, "LOLTMNT01_1", "2026-01-01 10:00:00", LINKS)
+    theirs[0]["lp_player"] = " "      # nobody named
+    theirs[1]["lp_player"] = None
+    theirs[2]["lp_role"] = "Coach"    # not one of the five roles
+    theirs[3]["kills"] = ""           # score not filled in yet
+    assert len(match.tidy(theirs)) == 6
+
+
+def test_two_games_at_the_same_time_are_not_mixed_up():
+    others = [f"q{i}" for i in range(10)]
+    one = our_game("1-1_game_1", "2026-08-14 09:00:00", OURS, league="LPL")
+    two = our_game("2-2_game_1", "2026-08-14 09:00:00", others, league="LPL", kills=5)
+    theirs = (leaguepedia_game(one, None, "2026-08-14 09:00:00", LINKS)
+              + [{**row, "lp_game": "second game"}
+                 for row in leaguepedia_game(two, None, "2026-08-14 09:00:00", [f"Q{i}" for i in range(10)])])
+    pairs = match.pair_by_scoreboard(pd.concat([one, two]), match.tidy(theirs))
+    assert len(pairs) == 20
+    assert set(pairs[pairs["gameid"] == "2-2_game_1"]["lp_player"]) == {f"Q{i}" for i in range(10)}
+
+
+def test_questions_are_split_and_paused_between(monkeypatch):
+    slept, asked = [], []
+    ours = our_game("LOLTMNT01_1", "2026-01-01 10:00:00", OURS)
+    rows = leaguepedia_game(ours, "LOLTMNT01_1", "2026-01-01 10:00:00", LINKS)
+    monkeypatch.setattr(match.time, "sleep", slept.append)
+    monkeypatch.setattr(match.leaguepedia, "query", lambda t, f, where, o, join_on: asked.append(where) or rows)
+    assert match.chunks([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]
+    assert len(match.fetch(["first", "second"])) == 20
+    assert asked == ["first", "second"]
+    assert slept == [leaguepedia.PAUSE_SECONDS] * 2
+
+
+def test_the_time_window_is_five_minutes_either_side():
+    window = match.around("2026-08-14 09:02:00")
+    assert "'2026-08-14 08:57:00'" in window and "'2026-08-14 09:07:00'" in window

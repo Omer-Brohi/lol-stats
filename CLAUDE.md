@@ -46,7 +46,7 @@ The owner is a **beginner**. So:
 - **Attribution (must appear in the site footer):** "Data from Oracle's Elixir (oracleselixir.com). Game data © Riot Games. Not endorsed by Riot Games."
 
 ## Key definitions
-- **Player identity:** use `playerid`. If it's empty, fall back to `playername`. Show the player's most recent name. A player may have changed names, but their `playerid` stays the same.
+- **Player identity:** use `playerid`. If it's empty, fall back to `playername`. Show the player's most recent name. A player may have changed names, but their `playerid` normally stays the same. Known exceptions: Oracle's Elixir gives a few people two ids (e.g. Taeyoon), and they show up as two players.
 - **Head-to-head opponent:** for a player row, the opponent is the row with the **same `gameid`, same `position`, other `side`**.
 - **Opponent team:** the other `teamname` in the same `gameid`.
 - **International vs domestic:** a game is international if its `league` is in `INTERNATIONAL_LEAGUES` in `pipeline/config.py`. Checked against the real data: `WLDs` (Worlds), `MSI`, `EWC`, `FST` (First Stand), `ASI`, `AC`, `DCGI`, `WSCI` (the last four judged from their team lists; `WSCI` is the least certain). Everything else is domestic. Every run, the pipeline **prints any league code it hasn't seen before**, so the list can be kept up to date.
@@ -65,8 +65,10 @@ lol-stats/
     series.py          group games into series: series id, map number, format (Bo1/Bo3/Bo5)
     build.py           write the JSON files
     run.py             runs all steps in order
+    leaguepedia.py     asks the Leaguepedia API politely (pages of 500, pauses, waits when told to)
+    leaguepedia_map.json  Leaguepedia names → our league / team names and player ids (made by match_leaguepedia.py, committed)
     show_player.py     prints a player's last N games from the built JSON (for checking)
-    analysis/          one-off scripts: dispersion.py (is Poisson enough? → no, negative binomial)
+    analysis/          one-off scripts: dispersion.py (is Poisson enough? → no, negative binomial), match_leaguepedia.py (builds leaguepedia_map.json from games both sites have)
     tests/             pytest + a tiny fixture CSV (a few made-up games)
     requirements.txt
   site/                Vite + React + TypeScript
@@ -122,6 +124,7 @@ pip install -r pipeline/requirements.txt
 python pipeline/run.py          # download + build JSON into site/public/data
 python pipeline/show_player.py Faker 5   # print a player's last 5 games from the built JSON
 python pipeline/analysis/dispersion.py   # dispersion check (Poisson vs negative binomial)
+python pipeline/analysis/match_leaguepedia.py   # rebuild leaguepedia_map.json, e.g. once a split (~20 min, needs the CSVs)
 pytest pipeline/tests
 cd site && npm install
 npm run dev                     # local site at http://localhost:5173

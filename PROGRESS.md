@@ -30,9 +30,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - A player's role in `teams.json` comes from their player file (latest role), so the rare role swap is counted under the newer role.
 
 **Next session: do exactly this**
-1. Phase 8, step 2 (name-matching table): review `pipeline/analysis/match_leaguepedia.py`, then run it: `python pipeline/analysis/match_leaguepedia.py` (about 65 questions to Leaguepedia, roughly 6 minutes). It writes `pipeline/leaguepedia_map.json`. Read its summary: unmatched leagues / players, and names that pointed at more than one of ours.
-2. Run its tests: `pytest pipeline/tests`.
-3. Check the table against games it hasn't seen: take games that weren't used to build it (include LPL), translate Leaguepedia's names with the table, and compare with the CSVs. Then tick step 2.
+1. Phase 8, step 3: get new games from Leaguepedia every day and add them to the CSV history, using `pipeline/leaguepedia_map.json` for the names. Read "Notes for step 3" under Phase 8, step 2 first.
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -136,15 +134,23 @@ Was planned as a separate Projection page; built as a player-page tab instead, a
 - The footer credits Oracle's Elixir, Riot ("isn't endorsed by Riot Games") and Leaguepedia (CC BY-SA 3.0).
 
 - [x] **Step 1:** check that Leaguepedia (and Drive) can be reached from GitHub's computers. Result (2026-12-21, run on GitHub): Leaguepedia works (1,500 rows, no "slow down"); Google Drive refused ("Too many users have viewed or downloaded this file recently"), as expected. The temporary workflow and script are deleted
-- [ ] **Step 2:** name-matching table, Leaguepedia names → ours (**work in progress**)
-  - **State:** `pipeline/leaguepedia.py` (asks the API, waits when told to) and `pipeline/analysis/match_leaguepedia.py` are written. The full script has **NOT been run**, so there is no `leaguepedia_map.json` yet and the table is untested. What has been tested: 8 new tests in `pipeline/tests/test_leaguepedia.py` with made-up data (40 pytest tests pass in total), and a trial of two real questions, which paired 49 of 49 games by id and 24 of 25 by scoreboard.
+- [x] **Step 2:** name-matching table, Leaguepedia names → ours (2026-12-21)
+  - **Result:** `pipeline/leaguepedia_map.json` is built by `python pipeline/analysis/match_leaguepedia.py` (60 questions, about 20 minutes, because Leaguepedia told it to slow down 20 times). 2,896 of 2,898 games paired by id and 119 of 120 by scoreboard. All 54 leagues match one to one, 4,346 Leaguepedia player names point to 3,893 of our players, and 73 teams have a different name. 47 pytest tests pass.
+  - **Checked on 640 games it wasn't built from** (490 random ones with a shared id, 150 without: 144 LPL, 4 WLDs, 2 DCGI). All 640 paired. Leagues: 6,400 of 6,400 player rows right. Players: 6,373 right, 26 differ, 1 not in the table. The 26: 17 are rows where the CSV has no real id and the table gives the player's real one; 7 are people with two real ids (Taeyoon 6, Vox 1); 2 are one game where the sources disagree on who played which role. Teams: 4 of 1,280 team-games differ (short-lived Leaguepedia spellings: `BRION`, `BRION Challengers`, `MIBR.LOS`).
+  - **Rule fixed after the first run:** a real `playerid` always beats a `name:` id. Before, 26 players pointed at the `name:` one because it was seen more often.
   - **Game ids:** 18,491 of our 20,038 games have a Riot id like `LOLTMNT02_499492`, and Leaguepedia has the same id (`RiotPlatformGameId`). The other 1,547 look like `13411-13411_game_1` and have no shared id: LPL 1,479, DCGI 32, WLDs 24, DCup 6, WLRQ 6. Only 34 of 4,095 players appear just in those games.
   - **LPL games** pair up by start time (under 1 minute apart in the sample) plus the exact scoreboard: all 10 players with the same side, role, champion and K/D/A. 36 of 36 games in a test week paired. Map numbers and game lengths agree; CS differs in about 10% of rows.
   - **Leagues:** 52 of Leaguepedia's league names each point to exactly one of our codes, with nearly equal game counts (LCK 1,057 in both). LPL (`Tencent LoL Pro League`) and WLRQ weren't in that check, because they have no Riot id. Year, split and playoffs agree in 396 of 399 tournaments; the 3 others are LFL 2026, where our split is blank and Leaguepedia says Invitational / Spring / Summer (so those would get a different tournament key).
-  - **Players:** the shown name differs in about 3-8% of rows (ignoring capitals), so match on Leaguepedia's page name (`Link`, e.g. `0ri (Adam Matěj)`) through shared games, never by spelling. In a test of 232 players each `Link` had exactly one of our ids and the other way round. 554 of our players have no real `playerid` (id `name:<name>`).
+  - **Players:** the shown name differs in about 3-8% of rows (ignoring capitals), so match on Leaguepedia's page name (`Link`, e.g. `0ri (Adam Matěj)`) through shared games, never by spelling. A small early test found exactly one id per `Link`; the full run showed that's not always true (see Notes for step 3). 554 of our players have no real `playerid` (id `name:<name>`).
   - **Teams:** names differ in about 2-5% of rows with a shared id and 8% in LPL (e.g. `Team Gromp` / `Team Gromp (Australian Team)`). The table lists only the ones that differ.
   - **Seen on the way:** 24 `WLDs` games are really the LPL Regional Finals (September 2025 and 2026, LPL teams only). Both sources file them under Worlds, so the site counts them as international. Not changed; decide later.
-  - **Still unfinished:** run it and read the conflicts; one Demacia Cup game (`13023-13023_game_1`, 2025-12-15) didn't pair by scoreboard, reason unknown; players who rename after the table is made will look new (idea for step 3: Leaguepedia's `PlayerRedirects` table, not tried); CLAUDE.md doesn't mention the new files yet.
+  - **Notes for step 3:**
+    - Oracle's Elixir gives 12 Leaguepedia players **two real ids** (e.g. Taeyoon: 140 games in 2025 under one, 125 in 2026 under the other; also Kratos, Vox, advance), so the site shows them as two players. About 200 of our 4,095 ids are second ids like this, most of them `name:` ids. The table could be used to merge them; not done. Look at each two-real-id case first: `Charm` may be two different people.
+    - Leaguepedia changes capitals (`SPOOKY` / `Spooky (Miroslav Gochev)`). If a name isn't in the table, try again ignoring capitals, except for the 7 names where that is ambiguous (challenq, dari1, keyross, malice (italian player), rururu, saibotbias, usuurper).
+    - An unknown team name would show up as a new team. Print unknown names on every run, like new league codes. Players who rename after the table is made will look new too (idea: Leaguepedia's `PlayerRedirects` table, not tried).
+    - In 29 of 28,980 player rows the two sources disagree on the champion for a role (in the cases looked at, two teammates swapped). Those rows are left out of the table on purpose; 5 of our players were never paired.
+    - Not on Leaguepedia under our game id / start time: 2 games (CD, ROL) and the Demacia Cup game `13023-13023_game_1`.
+    - Leaguepedia allows roughly 6 questions in a row before it says "slow down".
 - [ ] **Plan for Drive blocking the script download** (it happened on the first try in Phase 1: "Too many users have viewed or downloaded this file recently"). GitHub Actions runs from shared cloud IPs, so this may hit the daily job often. Decide and build a plan before trusting the daily job, for example:
   - retry a few times with long pauses (e.g. 3 tries over a couple of hours), or try again at the next scheduled run
   - keep the last good data: if the download fails, the workflow stops and does **not** deploy, so yesterday's site stays live (never publish empty data). Maybe also cache the last good CSVs between runs (GitHub Actions cache) so a rebuild is possible without Drive
@@ -159,6 +165,7 @@ Was planned as a separate Projection page; built as a player-page tab instead, a
 - [ ] Show "Data updated: <date>" from `meta.json` on every page
 
 ## Phase 9 — Polish
+- [ ] Merge players whom Oracle's Elixir gives two ids (Taeyoon, Kratos, Vox, advance...), using `leaguepedia_map.json`. Look at each two-real-id case first (`Charm` may be two people). Owner's decision 2026-12-21: not before Phase 9
 - [ ] Make the player page's series-view explanation (the paragraph under Show / Count by / Format) collapsible, e.g. a short "What is series view?" toggle, so the top block is shorter in narrow windows
 - [ ] Works well on a phone (tables scroll, tap targets big enough)
 - [ ] Replace the chart's bar tooltips (plain SVG `<title>`, which is slow to appear and doesn't work on a phone) with a custom tooltip that shows right away on hover and opens on tap

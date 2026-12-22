@@ -1,6 +1,6 @@
 """Build pipeline/leaguepedia_map.json: Leaguepedia's names -> Oracle's Elixir's.
 
-    python pipeline/analysis/match_leaguepedia.py       (about 5 minutes; needs the CSVs in data/raw/)
+    python pipeline/analysis/match_leaguepedia.py       (about 20 minutes; needs the CSVs in data/raw/)
 
 The two sites sometimes spell players and teams differently. We don't guess from the spelling:
 we take games that BOTH have, and see who played the same role on the same side.
@@ -80,15 +80,22 @@ def pair_by_scoreboard(players: pd.DataFrame, lp: pd.DataFrame) -> pd.DataFrame:
 
 
 def names(pairs: pd.DataFrame, lp_column: str, our_column: str) -> tuple[dict[str, str], list[str]]:
-    """{Leaguepedia name: our name}, plus a line for every name that pointed at more than one of ours."""
+    """{Leaguepedia name: our name}, plus a line for every name that pointed at more than one of ours.
+
+    Oracle's Elixir sometimes leaves a player's id empty, and we then use "name:<name>". If the same
+    Leaguepedia player also has a real id, the real one always wins (and that isn't counted as a conflict).
+    """
     result, conflicts = {}, []
     newest_first = pairs.sort_values("date", ascending=False, kind="stable")
     for lp_name, rows in newest_first.groupby(lp_column):
-        counts = rows[our_column].value_counts()
+        ours = rows[our_column]
+        real = ours[~ours.str.startswith("name:")]
+        ours = real if len(real) else ours
+        counts = ours.value_counts()
         if len(counts) > 1:
             conflicts.append(f"{lp_name}: {counts.to_dict()}")
         best = counts[counts == counts.max()].index  # most seen; the newest game breaks a tie
-        result[lp_name] = next(name for name in rows[our_column] if name in best)
+        result[lp_name] = next(name for name in ours if name in best)
     return result, conflicts
 
 
@@ -148,7 +155,8 @@ def main() -> None:
         "(" + " OR ".join(around(t) for t in part) + ")" for part in chunks(times, TIMES_PER_QUESTION)]))
     table, conflicts = build_map(pd.concat([by_id, by_score], ignore_index=True))
 
-    print(f"\nPaired {by_id['gameid'].nunique()} of {len(id_games)} games by id, "
+    print(f"\nPaired {by_id['gameid'].nunique()} of {len(id_games)} games by id "
+          f"({len(by_id)} of {with_id['gameid'].isin(id_games).sum()} player rows), "
           f"{by_score['gameid'].nunique()} of {len(times)} by scoreboard")
     for kind, ours, column in [("leagues", players["league"], "leagues"), ("players", players["player_id"], "players")]:
         missing = sorted(set(ours) - set(table[column].values()))
