@@ -11,6 +11,7 @@ YEARS = [date.today().year - 1, date.today().year]
 # Folders (resolved from this file, so scripts work from any directory)
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
+LEAGUEPEDIA_DIR = ROOT / "data" / "leaguepedia"  # games newer than the CSVs
 OUTPUT_DIR = ROOT / "site" / "public" / "data"
 
 # Checked against the real 2025 + 2026 files (teams from several regions play in each).

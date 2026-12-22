@@ -1,6 +1,7 @@
 .venv/
 node_modules/
 data/raw/
+data/leaguepedia/
 site/public/data/
 site/dist/
 .DS_Store

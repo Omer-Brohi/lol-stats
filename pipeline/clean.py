@@ -42,9 +42,10 @@ def slugify(text: str) -> str:
 
 def make_safe_id(player_id: str) -> str:
     """File-name-safe version of a player id (no colons, slashes or odd characters)."""
-    if player_id.startswith("name:"):
-        # No real id: hash the name so non-English names can't collide as "____"
-        return "n_" + hashlib.sha1(player_id.encode("utf-8")).hexdigest()[:12]
+    for start, prefix in [("name:", "n_"), ("lp:", "lp_")]:
+        if player_id.startswith(start):
+            # No real id: hash the name so non-English names can't collide as "____"
+            return prefix + hashlib.sha1(player_id.encode("utf-8")).hexdigest()[:12]
     return re.sub(r"[^A-Za-z0-9_-]", "_", player_id)
 
 

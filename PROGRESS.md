@@ -30,7 +30,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - A player's role in `teams.json` comes from their player file (latest role), so the rare role swap is counted under the newer role.
 
 **Next session: do exactly this**
-1. Phase 8, step 3: get new games from Leaguepedia every day and add them to the CSV history, using `pipeline/leaguepedia_map.json` for the names. Read "Notes for step 3" under Phase 8, step 2 first.
+1. Phase 8, step 4: keep the history (the CSVs + `data/leaguepedia/`) in the private repo `lol-stats-data`, and try Google Drive once per run as a bonus. Do the **1 January problem** first (see step 4).
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -146,11 +146,19 @@ Was planned as a separate Projection page; built as a player-page tab instead, a
   - **Seen on the way:** 24 `WLDs` games are really the LPL Regional Finals (September 2025 and 2026, LPL teams only). Both sources file them under Worlds, so the site counts them as international. Not changed; decide later.
   - **Notes for step 3:**
     - Oracle's Elixir gives 12 Leaguepedia players **two real ids** (e.g. Taeyoon: 140 games in 2025 under one, 125 in 2026 under the other; also Kratos, Vox, advance), so the site shows them as two players. About 200 of our 4,095 ids are second ids like this, most of them `name:` ids. The table could be used to merge them; not done. Look at each two-real-id case first: `Charm` may be two different people.
-    - Leaguepedia changes capitals (`SPOOKY` / `Spooky (Miroslav Gochev)`). If a name isn't in the table, try again ignoring capitals, except for the 7 names where that is ambiguous (challenq, dari1, keyross, malice (italian player), rururu, saibotbias, usuurper).
-    - An unknown team name would show up as a new team. Print unknown names on every run, like new league codes. Players who rename after the table is made will look new too (idea: Leaguepedia's `PlayerRedirects` table, not tried).
+    - Leaguepedia changes capitals (`SPOOKY` / `Spooky (Miroslav Gochev)`). Owner's decision: don't guess, so another spelling counts as unknown and is printed. Ignoring capitals would be ambiguous for 7 names anyway.
+    - Players who rename after the table is made will look new too (idea: Leaguepedia's `PlayerRedirects` table, not tried).
     - In 29 of 28,980 player rows the two sources disagree on the champion for a role (in the cases looked at, two teammates swapped). Those rows are left out of the table on purpose; 5 of our players were never paired.
     - Not on Leaguepedia under our game id / start time: 2 games (CD, ROL) and the Demacia Cup game `13023-13023_game_1`.
     - Leaguepedia allows roughly 6 questions in a row before it says "slow down".
+- [x] **Step 3:** new games from Leaguepedia (2026-12-21). `pipeline/new_games.py`, called from `run.py`
+  - **What it does:** asks for games since 10 days before the last time it asked (first time: before the newest CSV game), at most once per 20 hours, and keeps the answer untranslated in `data/leaguepedia/`. Unknown league or team = game left out. Unknown player = kept with the id `lp:<Leaguepedia page name>`. All are printed. Once the table knows a name, the stored games pick it up on the next run.
+  - **Check on hidden games:** 4 days (19-22 August 2026) were hidden from the CSVs and fetched back: 208 of 211 games returned, 2,080 player rows. The other 3 were the only games of one team, so hiding them made that team unknown. Player, team, league, tournament, map number, champion, result, K/D/A, game length and series all match. CS is 1 off in 39 LPL rows. With nothing hidden, 0 games are added twice.
+  - **First real run:** 7 new games, all HLL (up to 2026-12-20). Unknown: 10 leagues (mostly streamer and small cups Oracle's Elixir doesn't cover; also `Prime League 1st Division`, which held PRM 2nd Division games) and the team `Valkiria's Vikings` (3 Circuito Tormenta games left out).
+  - 60 pytest and 119 Vitest tests pass.
+  - **To add an unknown name:** add a line to `leaguepedia_map.json` under leagues, teams or players. Re-running `match_leaguepedia.py` rewrites that file, so lines added by hand are lost unless the CSVs have the name by then.
+- [ ] **Step 4:** history in the private repo + Drive as a bonus
+  - **1 January problem:** `config.YEARS` becomes 2026 + 2027 on 1 January 2027, and `download.py` stops the whole pipeline if there is no 2027 CSV. It must carry on without it. 2025 also drops off the site that day (only the current and previous year are loaded).
 - [ ] **Plan for Drive blocking the script download** (it happened on the first try in Phase 1: "Too many users have viewed or downloaded this file recently"). GitHub Actions runs from shared cloud IPs, so this may hit the daily job often. Decide and build a plan before trusting the daily job, for example:
   - retry a few times with long pauses (e.g. 3 tries over a couple of hours), or try again at the next scheduled run
   - keep the last good data: if the download fails, the workflow stops and does **not** deploy, so yesterday's site stays live (never publish empty data). Maybe also cache the last good CSVs between runs (GitHub Actions cache) so a rebuild is possible without Drive

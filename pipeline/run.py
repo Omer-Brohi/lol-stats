@@ -1,4 +1,4 @@
-"""Run the whole pipeline: download -> clean -> series -> opponents -> JSON.
+"""Run the whole pipeline: download -> clean -> add new games -> series -> opponents -> JSON.
 
     python pipeline/run.py
 """
@@ -11,6 +11,7 @@ import build
 import clean
 import config
 import download
+import new_games
 import series
 
 
@@ -18,6 +19,7 @@ def main() -> None:
     paths = download.download_all()  # skips files already in data/raw/
     raw = clean.load_raw(paths)
     players = clean.clean_players(raw)
+    players = new_games.add_new_games(players)  # from Leaguepedia, at most once a day
     print(f"{len(players)} player rows, {players['gameid'].nunique()} games")
     clean.report_leagues(players)
     players = series.add_series(players)
