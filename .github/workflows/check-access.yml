@@ -1,0 +1,34 @@
+# TEMPORARY (Phase 8, step 1): can GitHub's computers reach Leaguepedia and Google Drive?
+# It only runs when you press the "Run workflow" button. Delete it once we have the answer.
+name: Check data access
+
+on:
+  workflow_dispatch: # this line is what makes the button
+
+permissions:
+  contents: read # it may read the code and nothing else
+
+jobs:
+  leaguepedia:
+    name: Leaguepedia
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r pipeline/requirements.txt
+      - run: python pipeline/probe_access.py leaguepedia
+
+  drive:
+    name: Google Drive (a refusal is expected)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r pipeline/requirements.txt
+      - run: python pipeline/probe_access.py drive

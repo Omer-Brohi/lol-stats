@@ -30,8 +30,7 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - A player's role in `teams.json` comes from their player file (latest role), so the rare role swap is counted under the newer role.
 
 **Next session: do exactly this**
-1. Start Phase 8 (daily updates + hosting). The workflow must also run `npm run model` after the pipeline.
-2. When Drive's quota has reset, try `download.py` again in a temp folder (at most once a day).
+1. Phase 8, step 1: on GitHub, Actions → "Check data access" → Run workflow, then read the result. If Leaguepedia works from GitHub, delete `.github/workflows/check-access.yml` and `pipeline/probe_access.py` and go on to step 2 (name-matching table). If it's blocked there, choose another way to get new games first.
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -128,6 +127,13 @@ Was planned as a separate Projection page; built as a player-page tab instead, a
 - [x] Edges: under 15 maps (No Edge, says why), whole-number line (push), Maps 1-3 on a Bo3 (warning), missing `teams.json` / `backtest.json` (message), team with no data for the role, partial games, narrow screens
 
 ## Phase 8 — Daily updates + free hosting
+**Decisions (2026-12-21):**
+- Data = the current CSVs as history + the Leaguepedia API for new games every day. Google Drive is tried once per run as a bonus; a refusal is not a failure. In a test, Leaguepedia matched the CSVs exactly on K/D/A, CS and champion wherever both share a game id. LPL has no shared id, so its games are paired by scoreboard, and its CS differs in about 10% of rows.
+- The history lives in a second, **private** repo (`lol-stats-data`), because Oracle's Elixir gives no clear permission to redistribute its files. Not a public Release, and not the Actions cache (anyone who can open a pull request can read it).
+- The Line Checker stays on the public site (owner's choice, knowing Riot's policy bans betting functionality), with the note "For informational and entertainment purposes only. Not betting advice. 18+." No sportsbook links, affiliate codes or ads anywhere, checked by a test.
+- The footer credits Oracle's Elixir, Riot ("isn't endorsed by Riot Games") and Leaguepedia (CC BY-SA 3.0).
+
+- [ ] **Step 1:** check that Leaguepedia (and Drive) can be reached from GitHub's computers (temporary workflow "Check data access")
 - [ ] **Plan for Drive blocking the script download** (it happened on the first try in Phase 1: "Too many users have viewed or downloaded this file recently"). GitHub Actions runs from shared cloud IPs, so this may hit the daily job often. Decide and build a plan before trusting the daily job, for example:
   - retry a few times with long pauses (e.g. 3 tries over a couple of hours), or try again at the next scheduled run
   - keep the last good data: if the download fails, the workflow stops and does **not** deploy, so yesterday's site stays live (never publish empty data). Maybe also cache the last good CSVs between runs (GitHub Actions cache) so a rebuild is possible without Drive
