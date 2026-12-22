@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { brier, calibrationBuckets, logLoss, runBacktest, testLines, trackAll, type BacktestPlayer } from './backtest'
+import { backtestFrom, brier, calibrationBuckets, logLoss, runBacktest, testLines, trackAll, type BacktestPlayer } from './backtest'
 import { TeamTracker, factorFromFile, type Allowance } from './teams'
 import type { Game } from './types'
 
@@ -55,6 +55,15 @@ describe('TeamTracker', () => {
     const file = tracker.snapshot('now', '2000-01-01')
     expect(file.teams.map((t) => t.name).sort()).toEqual(['GEN', 'T1'])
     expect(factorFromFile(file, 'T1', 'mid', 'kills')!.factor).toBeCloseTo(tracker.factor('T1', 'mid', 'kills')!.factor, 2)
+  })
+})
+
+describe('backtestFrom', () => {
+  it('uses the oldest year only to learn from', () => {
+    expect(backtestFrom([2025, 2026])).toBe('2026-01-01') // also on 1 January 2027, before the first game
+    expect(backtestFrom([2025, 2026, 2027])).toBe('2026-01-01') // early 2027: all of 2026 is still tested
+    expect(backtestFrom([2026, 2027])).toBe('2027-01-01') // once 2025 has left the site
+    expect(() => backtestFrom([2027])).toThrow('at least 2 years')
   })
 })
 

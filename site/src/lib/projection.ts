@@ -75,8 +75,7 @@ export const SETTINGS = {
   recentMaps: 10, // recent form = the last 10 maps...
   halfLife: 5, // ...where a map's weight halves every 5 maps back
   recentWeight: 0.3, // blend = 30% recent form + 70% season average (beat 50% and 70% in the backtest)
-  seasonMin: 10, // fewer maps than this in the latest year: use the last `fallbackMaps` maps instead
-  fallbackMaps: 40,
+  seasonK: 10, // the previous year's average counts as 10 extra maps in the season average (beat no mixing for every stat; 5 and 20 score about the same)
   teamK: 20, // opponent factor is pulled toward 1.0 as if it had 20 extra "average" maps (beat 5 and 10)
   champK: 10, // champion average is pulled toward the overall average as if it had 10 extra "average" maps (beat 5)
 }
@@ -84,7 +83,7 @@ export type Settings = typeof SETTINGS
 
 /** Lean only with at least this edge (4 percentage points)... */
 export const MIN_EDGE = 0.04
-/** ...and at least this many maps of the player in the filtered games. */
+/** ...and at least this many maps behind the season average (this year's + the previous year's, in the filtered games). */
 export const MIN_MAPS = 15
 
 const statValues = (games: Game[], stat: StatKey): number[] =>
@@ -104,21 +103,40 @@ export function weightedRecent(values: number[], n: number, halfLife: number): n
   return total / weights
 }
 
-export type Season = { avg: number | null; maps: number; label: string }
+/** The season number: this year's average, mixed with the previous year's so a few early maps don't decide it alone. */
+export type Season = {
+  avg: number | null // the mix (null = no data)
+  year: string // the newest map's calendar year
+  maps: number
+  yearAvg: number | null
+  prevYear: string | null // the year of the newest map before that (null = no earlier maps)
+  prevMaps: number
+  prevAvg: number | null
+  prevWeight: number // how many maps the previous year counts as
+  used: number // maps behind the number: this year's + the previous year's
+}
 
-/** Average over the maps from the same calendar year as the newest map; too few → the last `fallbackMaps` maps. */
+/**
+ * Average over the newest map's calendar year, plus the previous year's average counted as `seasonK` extra maps.
+ * With 2 maps this year it is mostly last year's number, with 100 it is almost only this year's, and it never jumps.
+ */
 export function seasonAverage(games: Game[], stat: StatKey, s: Settings = SETTINGS): Season {
   const withStat = games.filter((g) => g[stat] !== null)
-  if (withStat.length === 0) return { avg: null, maps: 0, label: 'no maps' }
-  const year = withStat[0].date.slice(0, 4)
-  let picked = withStat.filter((g) => g.date.startsWith(year))
-  let label = year
-  if (picked.length < s.seasonMin) {
-    picked = withStat.slice(0, s.fallbackMaps)
-    label = `last ${picked.length} maps`
+  const yearOf = (g: Game | undefined) => g?.date.slice(0, 4) ?? null
+  const average = (list: Game[]) => (list.length ? statValues(list, stat).reduce((a, b) => a + b, 0) / list.length : null)
+
+  const year = yearOf(withStat[0])
+  const current = withStat.filter((g) => yearOf(g) === year)
+  const prevYear = yearOf(withStat[current.length]) // newest first, so the next map is the newest earlier one
+  const previous = withStat.filter((g) => prevYear !== null && yearOf(g) === prevYear)
+  const yearAvg = average(current)
+  const prevAvg = average(previous)
+  const prevWeight = Math.min(s.seasonK, previous.length) // 3 maps last year never count as 10
+  const avg = yearAvg === null ? null : (current.length * yearAvg + prevWeight * (prevAvg ?? 0)) / (current.length + prevWeight)
+  return {
+    avg, year: year ?? '', maps: current.length, yearAvg, prevYear, prevMaps: previous.length, prevAvg, prevWeight,
+    used: current.length + previous.length,
   }
-  const values = statValues(picked, stat)
-  return { avg: values.reduce((a, b) => a + b, 0) / values.length, maps: values.length, label }
 }
 
 /** Pull a ratio toward 1.0: with n real maps and k imaginary "average" ones. n = k → halfway. */
@@ -165,7 +183,7 @@ export type Projection = {
   blend: number | null
   opp: OppFactor | null
   champ: ChampFactor | null
-  maps: number // maps with this stat in the games used (the sample size)
+  maps: number // all maps with this stat in the games given (the sample size for a Lean is season.used)
 }
 
 /**

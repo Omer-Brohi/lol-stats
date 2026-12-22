@@ -87,7 +87,8 @@ def series_totals(players: pd.DataFrame, maps: int, formats: set[str]) -> pd.Dat
 
 
 def main() -> None:
-    paths = [config.RAW_DIR / config.csv_name(y) for y in config.YEARS]
+    paths = [config.RAW_DIR / config.csv_name(y) for y in (config.THIS_YEAR - 1, config.THIS_YEAR)]
+    paths = [p for p in paths if p.exists()]  # early in January there is no file for the new year yet
     players = clean.clean_players(clean.load_raw(paths))
     players = series.add_series(players)
     players["cs"] = players["cs"].astype(float)

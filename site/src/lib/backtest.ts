@@ -7,7 +7,7 @@ import type { BacktestMode, BacktestResult, CalibrationBucket, Game, Role } from
 export const BT_STATS: StatKey[] = ['kills', 'deaths', 'assists', 'cs']
 export const BT_MODES: BacktestMode[] = ['map', 'maps12', 'maps13']
 const MODE_MAPS: Record<BacktestMode, number> = { map: 1, maps12: 2, maps13: 3 }
-const HISTORY = 200 // newest maps handed to the model (enough for a season average)
+const HISTORY = 400 // newest maps handed to the model (enough for this year's and last year's maps)
 const NAIVE = 10 // the "last 10" hit rate it is compared with
 
 export type BacktestPlayer = { id: string; position: Role; games: Game[] } // games newest first, as in the player files
@@ -24,6 +24,16 @@ export type Prediction = {
 }
 
 export type BacktestOptions = { from: string; settings?: Settings; useChampion?: boolean }
+
+/**
+ * First day to predict: 1 January of the second year on the site. The oldest year is only there to learn from.
+ * So in January 2027 (2025, 2026 and 2027 loaded) the accuracy table still covers all of 2026, not just a few days.
+ */
+export function backtestFrom(years: number[]): string {
+  const second = [...years].sort((a, b) => a - b)[1]
+  if (second === undefined) throw new Error(`The backtest needs at least 2 years of games, but meta.json lists: ${years.join(', ')}`)
+  return `${second}-01-01`
+}
 
 /** Every player's game, oldest first, grouped by day. */
 function byDay(players: BacktestPlayer[]): [string, { p: BacktestPlayer; g: Game }[]][] {
@@ -89,7 +99,7 @@ export function runBacktest(players: BacktestPlayer[], opts: BacktestOptions): P
           if (actual !== null) {
             const champ = useChampion ? championFactor(newestFirst, g.champion, stat, s) : null
             const proj = project(newestFirst, stat, opp, champ, s)
-            if (proj.perMap !== null && proj.maps >= MIN_MAPS) {
+            if (proj.perMap !== null && proj.season.used >= MIN_MAPS) {
               const recent = newestFirst.map((x) => x[stat]).filter((v): v is number => v !== null).slice(0, NAIVE)
               out.push({ player: p.id, key: g.gameId, date: day, mode: 'map', stat, perMap: proj.perMap, actual, recent })
             }
@@ -99,7 +109,7 @@ export function runBacktest(players: BacktestPlayer[], opts: BacktestOptions): P
             const proj = project(newestFirst, stat, opp, null, s)
             for (const mode of seriesModes(g.series.format)) {
               const total = seriesTotal(seriesMaps.get(`${p.id}|${g.series.id}`)!, MODE_MAPS[mode], stat)
-              if (total === null || proj.perMap === null || proj.maps < MIN_MAPS) continue
+              if (total === null || proj.perMap === null || proj.season.used < MIN_MAPS) continue
               const recent = lastValues(seriesHistory.get(`${p.id}|${mode}|${stat}`) ?? [])
               out.push({ player: p.id, key: g.series.id, date: day, mode, stat, perMap: proj.perMap, actual: total, recent })
             }

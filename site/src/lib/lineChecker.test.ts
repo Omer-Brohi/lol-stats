@@ -54,6 +54,12 @@ describe('checkLine', () => {
     const c = checkLine(games(5), 'kills', 0.5, 1, null, null, { over: 0.2, under: 0.8, margin: 0 })
     expect(c.judgement!.verdict).toBe('none')
   })
+  it('maps from before the previous year do not count toward the minimum', () => {
+    const from = (n: number, year: string) => games(n).map((g) => ({ ...g, date: `${year}-05-01 10:00:00` }))
+    const c = checkLine([...from(2, '2027'), ...from(12, '2026'), ...from(50, '2025')], 'kills', 0.5, 1, null, null, { over: 0.2, under: 0.8, margin: 0 })
+    expect(c.projection.season.used).toBe(14)
+    expect(c.judgement!.verdict).toBe('none')
+  })
   it('no games: nothing to project', () => {
     expect(checkLine([], 'kills', 4.5, 1, null, null, null).expected).toBeNull()
   })

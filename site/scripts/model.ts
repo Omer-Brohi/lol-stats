@@ -7,9 +7,9 @@
 // Node 24 runs this TypeScript file directly; no extra tool needed.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BT_MODES, BT_STATS, runBacktest, scoreLines, brier, summarize, trackAll, type BacktestPlayer, type Prediction } from '../src/lib/backtest.ts'
+import { BT_MODES, BT_STATS, backtestFrom, runBacktest, scoreLines, brier, summarize, trackAll, type BacktestPlayer, type Prediction } from '../src/lib/backtest.ts'
 import { R_MAP, R_SERIES_PER_MAP, SETTINGS, type Settings } from '../src/lib/projection.ts'
-import type { BacktestFile, PlayerFile, Role } from '../src/lib/types.ts'
+import type { BacktestFile, Meta, PlayerFile, Role } from '../src/lib/types.ts'
 
 const DATA = join(import.meta.dirname, '..', 'public', 'data')
 const ROLES = new Set(['top', 'jng', 'mid', 'bot', 'sup'])
@@ -63,8 +63,8 @@ function main(): void {
   const started = Date.now()
   const players = loadPlayers()
   const latest = players.flatMap((p) => p.games.slice(0, 1).map((g) => g.date)).sort().at(-1)!
-  const year = latest.slice(0, 4)
-  const from = `${year}-01-01`
+  const meta = JSON.parse(readFileSync(join(DATA, 'meta.json'), 'utf-8')) as Meta
+  const from = backtestFrom(meta.years)
   console.log(`${players.length} players, newest map ${latest}. Backtest predicts every map from ${from}.`)
 
   // teams.json: the state after every map, teams that played in the last year
@@ -112,6 +112,9 @@ function tune(players: BacktestPlayer[], from: string, base: Prediction[]): void
     ['recentWeight 0.7', { recentWeight: 0.7 }, true],
     ['halfLife 3', { halfLife: 3 }, true],
     ['halfLife 10', { halfLife: 10 }, true],
+    ['seasonK 0', { seasonK: 0 }, true],
+    ['seasonK 5', { seasonK: 5 }, true],
+    ['seasonK 20', { seasonK: 20 }, true],
     ['teamK 5', { teamK: 5 }, true],
     ['teamK 20', { teamK: 20 }, true],
     ['champK 10', { champK: 10 }, true],

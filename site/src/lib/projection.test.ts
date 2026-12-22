@@ -70,13 +70,27 @@ describe('expected value', () => {
     expect(weightedRecent([], 10, 5)).toBeNull()
     expect(weightedRecent([1, 2, 3, 100], 3, 1000)).toBeCloseTo(2, 2) // only the newest 3
   })
-  it('seasonAverage uses the newest map\'s year, or the last maps when that year is short', () => {
-    const games = [...maps(Array(12).fill(6)), ...maps(Array(20).fill(2), { year: '2025' })]
-    expect(seasonAverage(games, 'kills')).toMatchObject({ avg: 6, maps: 12, label: '2026' })
-    const short = [...maps([6, 6]), ...maps(Array(50).fill(2), { year: '2025' })]
-    const s = seasonAverage(short, 'kills')
-    expect(s.maps).toBe(SETTINGS.fallbackMaps)
-    expect(s.label).toBe('last 40 maps')
+  it('seasonAverage counts the previous year as 10 extra maps', () => {
+    const games = [...maps(Array(30).fill(6)), ...maps(Array(20).fill(2), { year: '2025' })]
+    const s = seasonAverage(games, 'kills')
+    expect(s).toMatchObject({ year: '2026', maps: 30, yearAvg: 6, prevYear: '2025', prevMaps: 20, prevAvg: 2, prevWeight: 10, used: 50 })
+    expect(s.avg).toBeCloseTo((30 * 6 + 10 * 2) / 40, 12)
+  })
+  it('seasonAverage in January: a few maps move it a little, and it never jumps', () => {
+    const last = maps(Array(150).fill(4), { year: '2026' })
+    const older = maps(Array(150).fill(9), { year: '2025' })
+    const after = (n: number) => seasonAverage([...maps(Array(n).fill(8), { year: '2027' }), ...last, ...older], 'kills')
+    expect(after(2).avg).toBeCloseTo((2 * 8 + 10 * 4) / 12, 12)
+    expect(after(2).used).toBe(152) // 2025 is on the site, but not behind this number
+    for (let n = 1; n < 40; n++) expect(after(n + 1).avg! - after(n).avg!).toBeLessThan(0.4)
+    expect(after(200).avg).toBeGreaterThan(7.8) // later in the year it's nearly all this year
+  })
+  it('seasonAverage without an earlier year, with a short one, and without data', () => {
+    expect(seasonAverage(maps([3, 5]), 'kills')).toMatchObject({ avg: 4, maps: 2, prevYear: null, prevWeight: 0, used: 2 })
+    const short = seasonAverage([...maps([6, 6]), ...maps([2], { year: '2025' })], 'kills')
+    expect(short.prevWeight).toBe(1) // one old map counts as one, not ten
+    expect(short.avg).toBeCloseTo(14 / 3, 12)
+    expect(seasonAverage(maps([3]), 'cs')).toMatchObject({ avg: null, maps: 0, used: 0 })
   })
   it('shrinkFactor pulls toward 1', () => {
     expect(shrinkFactor(0, 2, 10)).toBe(1)

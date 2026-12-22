@@ -5,8 +5,10 @@ from pathlib import Path
 # Public Google Drive folder from oracleselixir.com/tools/downloads
 DRIVE_FOLDER_ID = "1gLSw0RLjBbtaNy0dgnGQDAZOHIgCe-HH"
 
-# Only the current and previous year (keeps downloads and the site small)
-YEARS = [date.today().year - 1, date.today().year]
+# The site shows the current and the previous year. Early in a year that would be too little, so the year
+# before those two stays as well until the current year has this many games (about half a season).
+THIS_YEAR = date.today().year
+ENOUGH_GAMES = 5_000
 
 # Folders (resolved from this file, so scripts work from any directory)
 ROOT = Path(__file__).resolve().parent.parent

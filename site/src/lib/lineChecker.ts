@@ -94,5 +94,5 @@ export function checkLine(
   if (projection.perMap === null) return { projection, maps, expected: null, dist: null, probs: null, judgement: null }
   const dist = statDist(projection.perMap, stat, maps)
   const probs = line === null ? null : lineProbs(dist, line)
-  return { projection, maps, expected: dist.mean, dist, probs, judgement: probs ? judge(probs, fair, projection.maps) : null }
+  return { projection, maps, expected: dist.mean, dist, probs, judgement: probs ? judge(probs, fair, projection.season.used) : null }
 }

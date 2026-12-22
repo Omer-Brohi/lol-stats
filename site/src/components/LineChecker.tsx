@@ -49,6 +49,7 @@ export default function LineChecker({ games, position, format, filterText }: Pro
   const opp = teams && team && role ? factorFromFile(teams, team, role, stat) : null
   const result = checkLine(games, stat, line, maps, opp, champion || null, odds.fair)
   const p = result.projection
+  const season = p.season
   const j = result.judgement
   const champs = championCounts(games)
   const name = statName(stat)
@@ -60,7 +61,7 @@ export default function LineChecker({ games, position, format, filterText }: Pro
       <p className="note"><strong>{DISCLAIMER}</strong></p>
       <p className="muted small">
         Uses every map that matches the Games and Format filters above ({games.length} {games.length === 1 ? 'map' : 'maps'}). The Show choice doesn't apply here:
-        the model uses its own windows (the last {SETTINGS.recentMaps} maps and this season).
+        the model uses its own windows (the last {SETTINGS.recentMaps} maps, the latest year, and the year before that).
       </p>
 
       <div className="options">
@@ -164,18 +165,26 @@ export default function LineChecker({ games, position, format, filterText }: Pro
           )}
 
           <p className="sample">
-            Based on <strong>{p.maps} {p.maps === 1 ? 'map' : 'maps'}</strong>{filterText ? ` (${filterText})` : ''}
+            Based on <strong>{season.used} {season.used === 1 ? 'map' : 'maps'}</strong>: {season.maps} from {season.year}
+            {season.prevYear && ` and ${season.prevMaps} from ${season.prevYear}`}{filterText ? ` (${filterText})` : ''}, newest {games[0].date.slice(0, 10)}
             {result.projection.champ && `, ${result.projection.champ.maps} on ${result.projection.champ.champion}`}
             {opp && `, opponent ${opp.team}: ${opp.maps} maps`}.
-            {p.maps < MIN_MAPS && ` A Lean needs at least ${MIN_MAPS} maps and an edge of ${pct(MIN_EDGE, 0)} or more.`}
+            {season.used < MIN_MAPS && ` A Lean needs at least ${MIN_MAPS} maps and an edge of ${pct(MIN_EDGE, 0)} or more.`}
           </p>
+          {season.prevYear && season.maps < SETTINGS.seasonK && (
+            <p className="note small">Only {season.maps} {season.maps === 1 ? 'map' : 'maps'} from {season.year} so far, so maps from {season.prevYear} still make up a large part of this estimate.</p>
+          )}
           {p.maps < games.length && <p className="muted small">{games.length - p.maps} maps have no {name} data (partial games) and are left out.</p>}
 
           <details className="breakdown" open>
             <summary>How we got this number</summary>
             <ul>
               <li>Recent form: <strong>{num(p.recent)}</strong> (last {Math.min(SETTINGS.recentMaps, p.maps)} maps, a map's weight halves every {SETTINGS.halfLife} maps back)</li>
-              <li>Season average: <strong>{num(p.season.avg)}</strong> ({p.season.label}, {p.season.maps} maps)</li>
+              <li>Season average: <strong>{num(p.season.avg)}</strong> (
+                {season.prevYear
+                  ? <>{season.year}: {num(season.yearAvg)} over {season.maps} {season.maps === 1 ? 'map' : 'maps'}, mixed with {season.prevYear}'s {num(season.prevAvg)}, which counts as {season.prevWeight} extra {season.prevWeight === 1 ? 'map' : 'maps'}</>
+                  : <>{season.year}, {season.maps} {season.maps === 1 ? 'map' : 'maps'}</>})
+              </li>
               <li>Blend: {Math.round(SETTINGS.recentWeight * 100)}% recent + {Math.round((1 - SETTINGS.recentWeight) * 100)}% season = <strong>{num(p.blend)}</strong></li>
               <li>
                 Opponent:{' '}
