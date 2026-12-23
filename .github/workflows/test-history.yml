@@ -1,0 +1,57 @@
+# TEMPORARY: tests that GitHub's computers can load and save the private match history. Delete after the test.
+# This repo is public, so everything printed here can be read by anyone. Print only file names, sizes and dates.
+name: Test history (temporary)
+
+on:
+  workflow_dispatch: # only the manual "Run workflow" button
+
+permissions:
+  contents: read # GitHub's automatic token can only read lol-stats. Writing to lol-stats-data needs the deploy key
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The two repos go side by side, as on the Mac. The long codes pin the exact version of GitHub's own actions
+      - name: Get lol-stats (public)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: lol-stats
+          persist-credentials: false
+
+      - name: Get lol-stats-data (private, with the deploy key)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Omer-Brohi/lol-stats-data
+          ref: main
+          path: lol-stats-data
+          ssh-key: ${{ secrets.HISTORY_DEPLOY_KEY }} # the only place the key is used; removed when the job ends
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the pipeline's packages
+        run: pip install --quiet -r lol-stats/pipeline/requirements.txt
+
+      - name: Load the history
+        run: |
+          python lol-stats/pipeline/history.py load
+          ls -l lol-stats/data/raw lol-stats/data/leaguepedia
+
+      - name: Save the history (nothing is new, so there must be no commit)
+        run: |
+          before=$(git -C lol-stats-data rev-parse HEAD)
+          python lol-stats/pipeline/history.py save
+          after=$(git -C lol-stats-data rev-parse HEAD)
+          on_github=$(git -C lol-stats-data ls-remote origin refs/heads/main | cut -f1)
+          echo "before: $before"
+          echo "after:  $after"
+          echo "GitHub: $on_github"
+          if [ "$before" != "$after" ] || [ "$before" != "$on_github" ]; then
+            echo "FAILED: a commit was made, but nothing had changed"
+            exit 1
+          fi
+          echo "OK: loaded, saved, and no commit was made"
