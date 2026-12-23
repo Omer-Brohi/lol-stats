@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 LEAGUEPEDIA_DIR = ROOT / "data" / "leaguepedia"  # games newer than the CSVs
 OUTPUT_DIR = ROOT / "site" / "public" / "data"
+# The private repo lol-stats-data, next to this folder and never inside it (this repo is public)
+HISTORY_DIR = ROOT.parent / "lol-stats-data"
 
 # Checked against the real 2025 + 2026 files (teams from several regions play in each).
 # WLDs=Worlds, MSI, EWC=Esports World Cup, FST=First Stand, ASI=Asia invitational,

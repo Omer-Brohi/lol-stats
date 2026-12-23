@@ -7,6 +7,11 @@ A free website for League of Legends **pro play** stats. A Python job runs once 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
 
+## Private history repo (`lol-stats-data`)
+- https://github.com/Omer-Brohi/lol-stats-data holds the CSVs (gzipped, `raw/`) and `data/leaguepedia/` (`leaguepedia/`), because GitHub's computers start empty every day. **It must stay private** (Oracle's Elixir gives no clear permission to redistribute). On this Mac it's `../lol-stats-data`, **next to** this folder, never inside it.
+- `pipeline/history.py load` runs before `run.py`, `save` after it. `load` never replaces something newer. `save` checks everything first and stops if a file is under 90% of its saved size, and it never force-pushes.
+- The daily job gets in with a **deploy key** that opens only that repo (read/write). Private half: the secret `HISTORY_DEPLOY_KEY` in `lol-stats`, plus `~/.ssh/lol-stats-data-deploy` on this Mac. Never print, open or commit it. If it leaks: delete the key on GitHub and make a new pair.
+
 ## Who you're working with
 The owner is a **beginner**. So:
 - Work in small steps, one PROGRESS.md item at a time, and say what each step does in plain English.
@@ -63,6 +68,7 @@ lol-stats/
   pipeline/            Python: download → clean → write JSON
     config.py          years, folder ID, international league list
     download.py        fetch CSVs from Google Drive
+    history.py         load / save the CSVs and Leaguepedia games in the private repo lol-stats-data
     clean.py           check columns, fix types, drop junk rows
     new_games.py       adds games newer than the CSVs from Leaguepedia; prints unknown names, never guesses
     series.py          group games into series: series id, map number, format (Bo1/Bo3/Bo5)
@@ -127,6 +133,8 @@ Code: `site/src/lib/projection.ts` (one copy of the model, used by the page and 
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r pipeline/requirements.txt
 python pipeline/run.py          # download + build JSON into site/public/data
+python pipeline/history.py load # fill data/ from ../lol-stats-data (`git pull` there first)
+python pipeline/history.py save # copy data/ back, commit and upload (normally only the daily job does this)
 python pipeline/show_player.py Faker 5   # print a player's last 5 games from the built JSON
 python pipeline/analysis/dispersion.py   # dispersion check (Poisson vs negative binomial)
 python pipeline/analysis/match_leaguepedia.py   # rebuild leaguepedia_map.json, e.g. once a split (~20 min, needs the CSVs)
@@ -144,7 +152,7 @@ npm run build                   # production build into site/dist
 2. **Readable over clever.** Short functions with clear names, plus type hints in Python and types in TS. Add a one-line comment where the *why* isn't obvious.
 3. **Fail loudly on bad data.** If an expected column is missing or a file is suspiciously small, the pipeline stops with a clear error. **Never deploy empty or broken data.** The last good site stays live.
 4. **Test the logic.** Pipeline cleaning, the H2H join, stats functions and projection math all get tests. Tests use the small fixture CSV, never the network.
-5. **Never commit** raw CSVs, generated JSON, `.venv`, `node_modules` or secrets (`.gitignore` them). This project needs no secrets or API keys.
+5. **Never commit** raw CSVs, generated JSON, `.venv`, `node_modules` or secrets (`.gitignore` them). The only secret is the deploy key for `lol-stats-data` (see above); no API keys.
 6. **Be polite to data sources.** Download at most once a day, retry with a pause, and set a clear User-Agent for any Leaguepedia calls.
 7. **Stay free.** Don't add paid services. Respect GitHub's limits (Pages site under 1 GB, Actions minutes).
 8. **No new dependency without a reason.** Say why it's needed and what it costs (size, learning).
