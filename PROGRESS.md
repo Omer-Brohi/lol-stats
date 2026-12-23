@@ -3,7 +3,7 @@
 Tick items as they're finished (`- [x]`). Do them in order. Update the Status section at the end of every session.
 
 ## Status (last updated 2026-12-23)
-**Latest:** Phase 8 step 4: the private history repo `lol-stats-data` exists and holds the data, and `pipeline/history.py` loads and saves it, tested on this Mac and on GitHub's computers with the real secret. Left in step 4: Google Drive as a bonus. 88 pytest and 123 Vitest tests pass.
+**Latest:** Phase 8 step 4 is done: the private history repo `lol-stats-data` exists and holds the data, and `pipeline/history.py` loads and saves it, tested on this Mac and on GitHub's computers with the real secret. The Google Drive bonus is moved to Phase 9. 88 pytest and 123 Vitest tests pass.
 
 **Done:** Phase 7 (Line Checker, committed and pushed) = a fifth player-page tab, "Line Checker" (`?tab=line`). New `lib/odds.ts`, `lib/projection.ts`, `lib/teams.ts`, `lib/backtest.ts`, `lib/lineChecker.ts` (all with tests), `components/LineChecker.tsx`, `scripts/model.ts` (`npm run model`: writes `teams.json` + `backtest.json`, ~15 s) and `pipeline/analysis/dispersion.py`. Method and numbers are in CLAUDE.md → "Projection method". Dispersion check: kills, assists and CS are clearly more spread out than Poisson, deaths only a little; the negative binomial won for all four, so it's used for all four. The backtest over 86,537 maps from 2026 beats the naive "last 10 hit rate" for every stat and mode, and predicted 50-60% Over hit 57.0%. The line and both odds are remembered per stat and per number of maps counted, and a line more than 2× or under half the expected value (and 2+ away) shows a "different count?" warning. 119 Vitest and 32 pytest tests pass. Phase 6 (tournament view, committed and pushed) = pipeline `build_tournaments` in `build.py` (+ test), `lib/tournaments.ts` (+ test), `pages/TournamentsPage.tsx`, `pages/TournamentPage.tsx`, a "Tournaments" link in the top bar and a Tournament column in the player games table. 77 Vitest and 32 pytest tests pass. Note: Oracle's Elixir gives some late-2026 events the year 2027 (they list under 2027), and a Worlds "Playoffs" is a separate tournament from the Worlds group stage. Phase 5 (domestic vs international, committed and pushed as 7fb1f53) = new `lib/scope.ts` (+ test) and `components/ScopeSummary.tsx`. A "Games" row (All / Domestic / International) next to Show / Count by / Format filters the games before everything else, so the chart, table, cards, Champions, Head-to-head and Compare (both players) all follow it. The Overview tab starts with a Domestic vs International side-by-side (games, win rate, K/D/A, KDA; every map on record, not affected by the filters) and a warning under 10 international maps (or none). 70 Vitest tests pass. Phases 0, 1, 2, 2.5, 2.6, 3, 4, 4.5 and 4.6 (all committed and pushed). Phase 4.6 (player page tabs) = under the header, Show / Count by / Format and the stat cards (always visible) there are now four tabs: Overview (chart, line, games table), Champions, Head-to-head, Compare. The tab is in the URL (`#/player/faker?tab=h2h`, Overview has no `?tab`), each switch is a history step so Back works, and a tab is built the first time it opens and then only hidden, so the chart line, opponent and compare player survive switching. New `lib/tabs.ts` (+ test), no stats logic changed. 64 Vitest tests pass. Phase 4.5 (compare players, committed and pushed) = new `lib/compare.ts` (pairing bars, warnings, with tests), `components/CompareSection.tsx` (search, side-by-side cards and top champions) and `CompareChart.tsx` (grouped bars). `ChampionSection` now exports `TopChampionCards` and `StatCards` exports `seriesExtraCard`, both reused. 62 Vitest tests pass. Phase 4 (head-to-head, committed) = new `site/src/lib/h2h.ts` + `components/H2HSection.tsx` at the bottom of the player page: opponent dropdown, headline, both players' averages, chart with line, table of every meeting; follows Count by and Format. 56 Vitest tests pass. Phase 3 (champion stats, committed and pushed) = new `site/src/lib/stats.ts` (`championStats`, `sortChampions`, `topChampions`, with tests) and `components/ChampionSection.tsx`: three "Top champions" cards plus a table sortable by games, win rate, kills, assists or KDA with a "Min games" choice (1 / 3 / 5 / 10, default 3; it only filters the table, the top cards always use 3), placed between the chart and the game table. It is built from the same games as the game table, so Show / Count by / Format all apply. 45 Vitest tests pass. Phase 2.6 (series view) = the pipeline now groups games into series (new `pipeline/series.py`) and every game in the player JSON has a `series` object (id, map number, format, maps, wins, losses). The player page has a "Count by" row (Auto / Per map / Maps 1+2 / Maps 1-3 / Full series) and a format filter (All / Bo3 only / Bo5 only); in series modes each bar is one series and Last 5/10/20/All counts series. 32 Vitest tests and 31 pytest tests pass. Phase 2.6 is committed and pushed. Phase 2.5 (visual upgrade) = the player page now has Last 5 / 10 / 20 / All, stat cards (avg K/D/A, KDA, win rate), a bar chart with a stat dropdown and an over/under line (green/red bars, "Over in 7 of 10"), and a table that shows 20 rows at a time with "Show more". No new library: the chart is plain SVG. 18 Vitest tests pass. Phase 2 = the site now has a `HashRouter`, a Home page with a search box (filters `players/index.json` by name and team as you type) and a Player page (header, Last 5 / Last 10 toggle, game table, averages row, loading / not-found / small-sample / partial-data messages). 8 Vitest tests (`cd site && npm test`) and 13 pytest tests pass. Phases 2 and 2.5 are committed and pushed.
 
@@ -32,7 +32,11 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - A player's role in `teams.json` comes from their player file (latest role), so the rare role swap is counted under the newer role.
 
 **Next session: do exactly this**
-1. Phase 8, step 4, last part: Google Drive as a bonus (refresh a CSV we already have, at most once a month; a refusal is not a failure).
+Phase 8, steps 5 to 8, one at a time (details in the Phase 8 list):
+1. **Step 5:** the footer ("Last updated" + credits)
+2. **Step 6:** the Pages address (Vite `base`)
+3. **Step 7:** the Line Checker note and the no-outside-links test
+4. **Step 8:** `daily.yml`
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
@@ -159,7 +163,7 @@ Was planned as a separate Projection page; built as a player-page tab instead, a
   - **First real run:** 7 new games, all HLL (up to 2026-12-20). Unknown: 10 leagues (mostly streamer and small cups Oracle's Elixir doesn't cover; also `Prime League 1st Division`, which held PRM 2nd Division games) and the team `Valkiria's Vikings` (3 Circuito Tormenta games left out).
   - 60 pytest and 119 Vitest tests pass.
   - **To add an unknown name:** add a line to `leaguepedia_map.json` under leagues, teams or players. Re-running `match_leaguepedia.py` rewrites that file, so lines added by hand are lost unless the CSVs have the name by then.
-- [ ] **Step 4:** history in the private repo + Drive as a bonus
+- [x] **Step 4:** history in the private repo (2026-12-23)
   - [x] **1 January problem** (2026-12-22)
     - **The pipeline** no longer stops when there is no CSV for the new year, when Drive refuses it or when Drive can't be reached. Leaguepedia supplies those games. Last year's CSV is still a must.
     - **2025 stays on the site** until 2027 has 5,000 games (owner's decision; around the end of May at 2026's pace), then drops off by itself. Without this, 1,252 of 4,095 players and 184 of 355 tournaments would have vanished on 1 January. If 2025 is still needed but its CSV is missing, the pipeline stops.
@@ -173,29 +177,30 @@ Was planned as a separate Projection page; built as a player-page tab instead, a
     - [x] `pipeline/history.py load` / `save` (16 tests). Trial on throwaway copies, starting with an empty `data/`: load → `run.py` (4,095 player files) → save. Without a new CSV, a save adds only the small Leaguepedia files
     - [x] Tested on GitHub's computers with the real secret (2026-12-23, 37 seconds, every step passed): load worked, save made no commit because nothing was new. The temporary workflow is deleted; it's in commit `f22aff5` (`.github/workflows/test-history.yml`) as a starting point for `daily.yml`
     - **For `daily.yml`:** put the two repos **side by side** (`path: lol-stats` and `path: lol-stats-data`), and run `save` only if `run.py` worked. No artifact or cache of `data/` or the history (this repo is public)
-  - [ ] Google Drive as a bonus: the new year's CSV is already tried once per run; refreshing a year we already have isn't built. Owner's decision 2026-12-23: refresh an existing CSV **at most once a month**, to keep `lol-stats-data` small (each refresh adds about 24 MB for good, so ~290 MB a year)
+  - Google Drive as a bonus: moved to Phase 9 (owner's decision 2026-12-23)
 - [ ] **Plan for Drive blocking the script download** (it happened on the first try in Phase 1: "Too many users have viewed or downloaded this file recently"). GitHub Actions runs from shared cloud IPs, so this may hit the daily job often. Decide and build a plan before trusting the daily job, for example:
   - retry a few times with long pauses (e.g. 3 tries over a couple of hours), or try again at the next scheduled run
   - keep the last good data: if the download fails, the workflow stops and does **not** deploy, so yesterday's site stays live (never publish empty data). Maybe also cache the last good CSVs between runs (GitHub Actions cache) so a rebuild is possible without Drive
   - use the Leaguepedia Cargo API as a backup source (see CLAUDE.md; capped at ~500 rows per query, so it needs paging, and its columns differ)
   - make a failed download send a clear email/alert, but don't count it as "site broken"
-- [ ] Vite `base` set to the repo name so the site works on GitHub Pages
-- [ ] `.github/workflows/daily.yml`: daily cron + manual "Run workflow" button → run pipeline → `npm run model` (teams.json + backtest.json) → run tests → build → deploy to Pages
+- [ ] **Step 5:** footer on every page: "Last updated: <date>" from `meta.json`, plus the credits (Oracle's Elixir, Riot, Leaguepedia CC BY-SA 3.0; see Decisions above)
+- [ ] **Step 6:** Vite `base` set to the repo name so the site works on GitHub Pages
+- [ ] **Step 7:** the Line Checker note ("For informational and entertainment purposes only. Not betting advice. 18+.") and a test that the site has no outside links (no sportsbook links, affiliate codes or ads). Decide then whether the footer's credits may be links, as the only exception
+- [ ] **Step 8:** `.github/workflows/daily.yml`: daily cron + manual "Run workflow" button → run pipeline → `npm run model` (teams.json + backtest.json) → run tests → build → deploy to Pages
 - [ ] Workflow stops without deploying if the pipeline or tests fail, so the last good site stays up
 - [ ] Turn on GitHub Pages (Source: GitHub Actions) and check the live URL
 - [ ] Keepalive: GitHub turns off scheduled workflows after 60 days with no repo activity. Add a keepalive step and note it in the README
 - [ ] Make sure GitHub emails you when a scheduled run fails
-- [ ] Show "Data updated: <date>" from `meta.json` on every page
 
 ## Phase 9 — Polish
 - [ ] Merge players whom Oracle's Elixir gives two ids (Taeyoon, Kratos, Vox, advance...), using `leaguepedia_map.json`. Look at each two-real-id case first (`Charm` may be two people). Owner's decision 2026-12-21: not before Phase 9
 - [ ] Make the player page's series-view explanation (the paragraph under Show / Count by / Format) collapsible, e.g. a short "What is series view?" toggle, so the top block is shorter in narrow windows
 - [ ] Works well on a phone (tables scroll, tap targets big enough)
 - [ ] Replace the chart's bar tooltips (plain SVG `<title>`, which is slow to appear and doesn't work on a phone) with a custom tooltip that shows right away on hover and opens on tap
-- [ ] Footer with Oracle's Elixir and Riot attribution
 - [ ] Champion icons (optional, only from a free source that's OK to use)
 - [ ] Basic page titles and a favicon
 - [ ] Check the site size stays (Phase 1 output is ~83 MB of JSON in 4,095 player files, ~20 KB each; most of it is the opponent info repeated in every game. Fine for Pages, but re-check)
+- [ ] Google Drive as a bonus: the new year's CSV is already tried once per run; refreshing a year we already have isn't built. Owner's decision 2026-12-23: refresh an existing CSV **at most once a month**, to keep `lol-stats-data` small (each refresh adds about 24 MB for good, so ~290 MB a year)
 
 ## Phase 10 — Projection v2
 - [x] ~~Optional champion adjustment~~ (done in Phase 7)
