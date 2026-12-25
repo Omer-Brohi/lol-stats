@@ -1,6 +1,6 @@
 import type { BacktestFile, IndexPlayer, Meta, PlayerFile, TeamsFile, TournamentFile, TournamentSummary } from './types'
 
-// BASE_URL is "/" locally and the repo path on GitHub Pages
+// BASE_URL is `base` from vite.config.ts: "/lol-stats/", on this Mac and on GitHub Pages
 const base = import.meta.env.BASE_URL
 
 /** Returns null when the file doesn't exist. */

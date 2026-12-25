@@ -7,6 +7,10 @@ A free website for League of Legends **pro play** stats. A Python job runs once 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
 
+## Site address
+- The live site will be at https://omer-brohi.github.io/lol-stats/ (once Pages is on). It sits in a `/lol-stats/` folder, so `base` in `site/vite.config.ts` is `/lol-stats/`, on this Mac too. If the repo is ever renamed, change `base` to match.
+- In site code, never write a path that starts with `/`. Use `import.meta.env.BASE_URL` (as `data.ts` does), or the file won't be found on GitHub Pages.
+
 ## Private history repo (`lol-stats-data`)
 - https://github.com/Omer-Brohi/lol-stats-data holds the CSVs (gzipped, `raw/`) and `data/leaguepedia/` (`leaguepedia/`), because GitHub's computers start empty every day. **It must stay private** (Oracle's Elixir gives no clear permission to redistribute). On this Mac it's `../lol-stats-data`, **next to** this folder, never inside it.
 - `pipeline/history.py load` runs before `run.py`, `save` after it. `load` never replaces something newer. `save` checks everything first and stops if a file is under 90% of its saved size, and it never force-pushes.
@@ -141,7 +145,7 @@ python pipeline/analysis/dispersion.py   # dispersion check (Poisson vs negative
 python pipeline/analysis/match_leaguepedia.py   # rebuild leaguepedia_map.json, e.g. once a split (~20 min, needs the CSVs)
 pytest pipeline/tests
 cd site && npm install
-npm run dev                     # local site at http://localhost:5173
+npm run dev                     # local site at http://localhost:5173/lol-stats/
 npm test                        # Vitest
 npm run model                   # teams.json + backtest.json for the Line Checker (after run.py; ~15 s)
 npm run model -- --tune         # also compare settings and fit r (prints only)

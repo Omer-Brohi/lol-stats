@@ -22,7 +22,7 @@ cd site && npm install
 
 Every time:
 ```bash
-cd site && npm run dev        # site at http://localhost:5173
+cd site && npm run dev        # site at http://localhost:5173/lol-stats/
 ```
 
 Later phases add `python pipeline/run.py` (build the data) and `pytest pipeline/tests`.
