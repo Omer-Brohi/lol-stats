@@ -1,4 +1,5 @@
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import Footer from './components/Footer'
 import HomePage from './pages/HomePage'
 import PlayerPage from './pages/PlayerPage'
 import TournamentsPage from './pages/TournamentsPage'
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="*" element={<p>Page not found. <Link to="/">Go home</Link></p>} />
         </Routes>
       </main>
+      <Footer />
     </>
   )
 }
