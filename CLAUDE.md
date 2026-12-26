@@ -8,7 +8,7 @@ A free website for League of Legends **pro play** stats. A Python job runs once 
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
 
 ## Site address
-- The live site will be at https://omer-brohi.github.io/lol-stats/ (once Pages is on). It sits in a `/lol-stats/` folder, so `base` in `site/vite.config.ts` is `/lol-stats/`, on this Mac too. If the repo is ever renamed, change `base` to match.
+- The live site is at https://omer-brohi.github.io/lol-stats/ (since 26 Dec 2026). It sits in a `/lol-stats/` folder, so `base` in `site/vite.config.ts` is `/lol-stats/`, on this Mac too. If the repo is ever renamed, change `base` to match.
 - In site code, never write a path that starts with `/`. Use `import.meta.env.BASE_URL` (as `data.ts` does), or the file won't be found on GitHub Pages.
 
 ## Private history repo (`lol-stats-data`)
