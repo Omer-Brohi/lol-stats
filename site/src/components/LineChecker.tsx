@@ -12,7 +12,7 @@ const signedPct = (x: number | null) => (x === null ? '–' : `${x >= 0 ? '+' : 
 const num = (x: number | null, digits = 2) => (x === null ? '–' : x.toFixed(digits))
 const statName = (stat: StatKey) => (stat === 'cs' ? 'CS' : stat)
 const ROLE_NAMES: Record<Role, string> = { top: 'top laners', jng: 'junglers', mid: 'mid laners', bot: 'bot laners', sup: 'supports' }
-const DISCLAIMER = 'Estimates from past stats, not guarantees. Not betting advice.'
+const DISCLAIMER = 'Estimates from past stats, not guarantees. For informational and entertainment purposes only. Not betting advice. 18+.'
 
 type Props = {
   games: Game[] // the player's maps after the page's Games and Format filters, newest first
