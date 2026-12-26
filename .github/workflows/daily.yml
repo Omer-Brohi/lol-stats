@@ -9,11 +9,6 @@ on:
   schedule:
     - cron: "17 9 * * *" # every day at 09:17 UTC (GitHub may start it later when it's busy)
   workflow_dispatch: # the manual "Run workflow" button
-    inputs: # TEMPORARY, for the fail-on-purpose test: remove after it
-      fail_on_purpose:
-        description: "Test: fail on purpose (nothing is saved or put online)"
-        type: boolean
-        default: false
 
 # Only one run at a time. A second one waits for the first to finish
 concurrency:
@@ -69,13 +64,6 @@ jobs:
 
       - name: Test the site
         run: npm --prefix lol-stats/site test
-
-      # TEMPORARY: remove after the test. Scheduled runs have no checkbox, so they always skip this
-      - name: Fail on purpose (only when the box is ticked)
-        if: ${{ inputs.fail_on_purpose }}
-        run: |
-          echo "STOPPED: this is the fail-on-purpose test"
-          exit 1
 
       - name: Load the history
         run: python lol-stats/pipeline/history.py load
