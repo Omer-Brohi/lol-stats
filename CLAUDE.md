@@ -2,7 +2,7 @@
 
 A free website for League of Legends **pro play** stats. A Python job runs once a day, downloads match data, and turns it into small JSON files. A static React site reads those files. Everything is hosted free on GitHub.
 
-**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0 to 7 are done (0, 1, 2, 2.5, 2.6, 3, 4, 4.5, 4.6, 5, 6, 7): `pipeline/` and `site/` (router, search, player page with tabs, tournaments, Line Checker) exist. The daily workflow file is still a plan for Phase 8.
+**Current status and the next task are in PROGRESS.md → Status. Read it first.** Phases 0 to 7 are done (0, 1, 2, 2.5, 2.6, 3, 4, 4.5, 4.6, 5, 6, 7): `pipeline/` and `site/` (router, search, player page with tabs, tournaments, Line Checker) exist. The daily workflow (`.github/workflows/daily.yml`) is part of Phase 8.
 
 ## GitHub remote (important)
 The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second GitHub account (`brohidev`) saved, so the remote URL **must keep the username in it**: `https://Omer-Brohi@github.com/Omer-Brohi/lol-stats.git`. Don't change it to the plain URL, and never push as `brohidev`.
@@ -15,6 +15,13 @@ The repo is https://github.com/Omer-Brohi/lol-stats. This Mac also has a second 
 - https://github.com/Omer-Brohi/lol-stats-data holds the CSVs (gzipped, `raw/`) and `data/leaguepedia/` (`leaguepedia/`), because GitHub's computers start empty every day. **It must stay private** (Oracle's Elixir gives no clear permission to redistribute). On this Mac it's `../lol-stats-data`, **next to** this folder, never inside it.
 - `pipeline/history.py load` runs before `run.py`, `save` after it. `load` never replaces something newer. `save` checks everything first and stops if a file is under 90% of its saved size, and it never force-pushes.
 - The daily job gets in with a **deploy key** that opens only that repo (read/write). Private half: the secret `HISTORY_DEPLOY_KEY` in `lol-stats`, plus `~/.ssh/lol-stats-data-deploy` on this Mac. Never print, open or commit it. If it leaks: delete the key on GitHub and make a new pair.
+
+## Daily workflow (`.github/workflows/daily.yml`)
+- Every day at 09:17 UTC, plus the "Run workflow" button. One run at a time. Four jobs, each with only the permissions it needs: `update` (build), `deploy` (Pages), `keepalive`, `report`.
+- The deploy key is only used by the two checkouts of `lol-stats-data`. The first forgets it right away, so installed packages can't read it. The second, which can write, comes after the tests, the pipeline and the build have passed.
+- The only upload is `site/dist`. **Never add an artifact or cache of `data/` or the history** (this repo is public), and never print their contents.
+- `keepalive` makes an empty commit after 45 days without one, because GitHub turns schedules off after 60 quiet days. `report` opens a "Daily update failed" issue or comments on the open one.
+- Actions are pinned to exact commits. To update one, use the commit of its new release tag and change the version comment too.
 
 ## Who you're working with
 The owner is a **beginner**. So:
@@ -95,7 +102,7 @@ lol-stats/
     public/data/       pipeline + `npm run model` output (gitignored)
   data/raw/            downloaded CSVs (gitignored)
   data/leaguepedia/    Leaguepedia's rows as they came (new_games.csv) + when we last asked (last_fetch.txt) (gitignored)
-  .github/workflows/   daily.yml: pipeline → build → deploy
+  .github/workflows/   daily.yml: tests → load history → pipeline → model → build → save history → deploy (see "Daily workflow")
 ```
 
 ## JSON output (the contract between the pipeline and the site)

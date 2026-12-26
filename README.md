@@ -25,6 +25,18 @@ Every time:
 cd site && npm run dev        # site at http://localhost:5173/lol-stats/
 ```
 
-Later phases add `python pipeline/run.py` (build the data) and `pytest pipeline/tests`.
+Build the data with `python pipeline/run.py` and then `npm run model` (in `site/`). Tests: `pytest pipeline/tests`
+and `npm test` (in `site/`).
+
+## Daily update
+
+`.github/workflows/daily.yml` runs every day at 09:17 UTC on GitHub: tests, new games, build, deploy. To start it by
+hand: **Actions** tab → **Daily update** → **Run workflow**.
+
+- If a step fails, the last good site stays up and an issue called "Daily update failed" is opened (or gets a new
+  comment). Close it once it's fixed.
+- GitHub turns off a schedule after 60 days without activity in the repo, so after 45 days without a commit the
+  workflow makes an empty one ("Keepalive: ..."). Run `git pull` before working on the code again after a long break.
+  If the schedule was turned off anyway: **Actions** tab → **Daily update** → **Enable workflow**.
 
 See `CLAUDE.md` for the design and `PROGRESS.md` for the build checklist.
