@@ -32,9 +32,14 @@ Tick items as they're finished (`- [x]`). Do them in order. Update the Status se
 - A player's role in `teams.json` comes from their player file (latest role), so the rare role swap is counted under the newer role.
 
 **Next session: do exactly this**
-1. Check in the **Actions** tab that a run started by the schedule (09:17 UTC, "Scheduled") was green too
-2. Decide with the owner how to test a failing run (site stays up, issue opened, email sent); the last open Phase 8 items need it
-3. Then Phase 9, one item at a time
+1. **Do the fail-on-purpose test** (proves the open Phase 8 items "stops without deploying" and "GitHub emails you"):
+   - In `daily.yml`, add a temporary input (a checkbox, off by default) to the manual "Run workflow" button, and a step that fails when it's ticked. Put the step **right after the tests, before "Load the history"**, so load, save, upload and deploy never happen. Scheduled runs must not be affected
+   - Show the change to the owner, then commit and push. The owner starts the run with the box ticked
+   - Check: the later steps and "Put it online" were skipped, `lol-stats-data` got no commit, the live site still works with the same "Last updated", a "Daily update failed" issue was opened and assigned to the owner, and the owner got an email (ask them)
+   - Optional: run it a second time to see a comment on the same issue instead of a new one
+   - Then **remove the input and the step**, commit and push, close the issue, and tick the items it proved
+2. Check in the **Actions** tab that a run started by the schedule (09:17 UTC, "Scheduled") was green too. The one on 2026-12-26 won't ask Leaguepedia (the last request was under 20 hours before), so new games can only come from the 2026-12-27 run on
+3. Then Phase 9, one item at a time. The keepalive item stays open until its first empty commit (after 45 quiet days)
 
 ## Phase 0 — Setup
 - [x] Create a GitHub account (if needed) and a **public** repo (free GitHub Pages needs public)
